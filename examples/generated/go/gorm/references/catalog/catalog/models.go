@@ -8,7 +8,7 @@
 // schema:   catalog
 //
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.1
+// engine:      protokit v1.4.2
 //
 // store — https://github.com/the-protobuf-project/store
 
@@ -32,6 +32,9 @@ type Shelf struct {
 	DeleteTime *time.Time `gorm:"column:delete_time;type:timestamptz;index:idx_shelves_delete_time" json:"delete_time,omitempty"`
 	// When the soft-deleted shelf goes for good.
 	ExpireTime *time.Time `gorm:"column:expire_time;type:timestamptz" json:"expire_time,omitempty"`
+	// The book a reader left off at: a shelf refers to a book while every book refers to its shelf, so neither table can be created with its foreign keys before the other exists.
+	BookmarkID *string `gorm:"column:bookmark;index:idx_shelves_bookmark" json:"bookmark,omitempty"`
+	Bookmark   *Book   `gorm:"foreignKey:BookmarkID;references:Name" json:"bookmark_rel,omitempty"`
 	// Back-relation: Book records that reference this via returns_to.
 	Books []Book `gorm:"foreignKey:ReturnsToID" json:"books,omitempty"`
 	// Back-relation: Book records that reference this via shelf_id.
@@ -72,6 +75,8 @@ type Book struct {
 	// Parent reference to Shelf (from the AIP resource pattern).
 	ShelfID string `gorm:"column:shelf_id;not null;index:idx_books_shelf_id_id,priority:1" json:"shelf_id" validate:"required"`
 	Shelf   *Shelf `gorm:"foreignKey:ShelfID;constraint:OnDelete:CASCADE" json:"shelf,omitempty"`
+	// Back-relation: Shelf records that reference this via bookmark.
+	Shelves []Shelf `gorm:"foreignKey:BookmarkID;references:Name" json:"shelves,omitempty"`
 	// Back-relation: Page records that reference this via book_id.
 	Pages []Page `gorm:"foreignKey:BookID;constraint:OnDelete:CASCADE" json:"pages,omitempty"`
 	// Back-relation: ShelfFeatured records that reference this via book_id.

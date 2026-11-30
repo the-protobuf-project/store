@@ -9,7 +9,7 @@
 //
 // GORM adapters composing the generated models, stores, converters, and filterx specs.
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.1
+// engine:      protokit v1.4.2
 //
 // store — https://github.com/the-protobuf-project/store
 
@@ -715,7 +715,7 @@ func (r *GormBookRepository) purge(ctx context.Context, db *gorm.DB, key, name s
 
 // bookReferencedSQL asks whether any row, deleted or not, still
 // holds a foreign key to the Book row with the given key (rowKey).
-const bookReferencedSQL = `SELECT EXISTS (SELECT 1 FROM "catalog"."pages" r0 WHERE r0."book_id" = t."id") OR EXISTS (SELECT 1 FROM "catalog"."shelf_featured" r1 WHERE r1."book_id" = t."id") OR EXISTS (SELECT 1 FROM "lending"."loans" r2 WHERE r2."book" = t."name") FROM "catalog"."books" t WHERE t."name" = ?`
+const bookReferencedSQL = `SELECT EXISTS (SELECT 1 FROM "catalog"."pages" r0 WHERE r0."book_id" = t."id") OR EXISTS (SELECT 1 FROM "catalog"."shelf_featured" r1 WHERE r1."book_id" = t."id") OR EXISTS (SELECT 1 FROM "catalog"."shelves" r2 WHERE r2."bookmark" = t."name") OR EXISTS (SELECT 1 FROM "lending"."loans" r3 WHERE r3."book" = t."name") FROM "catalog"."books" t WHERE t."name" = ?`
 
 // PurgeExpired removes for good every deleted record whose expire_time is at
 // or before now, keeping the ones something still refers to (see purge).
@@ -1561,6 +1561,9 @@ func (r *GormShelfRepository) Create(ctx context.Context, in *catalogv1.Shelf) (
 	m := catalog.ShelfFromProto(in)
 	m.ID = id
 	m.Name = in.GetName()
+	if v := in.GetBookmark(); v != "" {
+		m.BookmarkID = repox.Ptr(v)
+	}
 	m.Etag = repox.Ptr(repox.NewULID())
 	if err := r.DB.Transaction(func(tx *gorm.DB) error { return r.insertTx(ctx, tx, in, m) }); err != nil {
 		return nil, repox.MapGormErr(err)
@@ -1610,6 +1613,9 @@ func (r *GormShelfRepository) get(ctx context.Context, key string) (*catalogv1.S
 // for m alone when nil.
 func (r *GormShelfRepository) toProto(ctx context.Context, m *catalog.Shelf, joined repox.Joined) (*catalogv1.Shelf, error) {
 	out := catalog.ShelfToProto(m)
+	if m.BookmarkID != nil {
+		out.Bookmark = *m.BookmarkID
+	}
 	if joined == nil {
 		var err error
 		if joined, err = r.readJoins(ctx, r.DB, nil, m.ID); err != nil {
@@ -1768,6 +1774,7 @@ var shelfColumns = map[string][]string{
 	"etag":         {"etag"},
 	"delete_time":  {"delete_time"},
 	"expire_time":  {"expire_time"},
+	"bookmark":     {"bookmark"},
 }
 
 // Update persists the masked fields of in; an empty mask replaces every
@@ -1814,6 +1821,12 @@ func (r *GormShelfRepository) updateTx(ctx context.Context, tx *gorm.DB, key str
 		return repox.ErrConflict
 	}
 	existingPB := catalog.ShelfToProto(&existing)
+	{
+		m, out := &existing, existingPB
+		if m.BookmarkID != nil {
+			out.Bookmark = *m.BookmarkID
+		}
+	}
 	joined, err := r.readJoins(ctx, tx, nil, id)
 	if err != nil {
 		return err
@@ -1831,6 +1844,11 @@ func (r *GormShelfRepository) updateTx(ctx context.Context, tx *gorm.DB, key str
 	_ = next
 	existing.Name = next.Name
 	existing.DisplayName = next.DisplayName
+	if v := merged.GetBookmark(); v != "" {
+		existing.BookmarkID = repox.Ptr(v)
+	} else {
+		existing.BookmarkID = nil
+	}
 	if len(outputPaths) > 0 {
 		paths := outputPaths
 		if repox.InMask(paths, "expire_time") {
@@ -1905,6 +1923,9 @@ func (r *GormShelfRepository) newRow(in *catalogv1.Shelf) (*catalog.Shelf, *cata
 	m := catalog.ShelfFromProto(in)
 	m.ID = id
 	m.Name = in.GetName()
+	if v := in.GetBookmark(); v != "" {
+		m.BookmarkID = repox.Ptr(v)
+	}
 	m.Etag = repox.Ptr(repox.NewULID())
 	return m, in, nil
 }

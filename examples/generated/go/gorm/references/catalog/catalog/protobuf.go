@@ -8,7 +8,7 @@
 // schema:   catalog
 //
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.1
+// engine:      protokit v1.4.2
 //
 // store — https://github.com/the-protobuf-project/store
 
@@ -28,6 +28,7 @@ func ShelfToProto(m *Shelf) *catalogv1.Shelf {
 		return nil
 	}
 	out := &catalogv1.Shelf{}
+	// not mapped here: bookmark (resource reference)
 	out.Name = m.Name
 	out.DisplayName = m.DisplayName
 	out.Etag = fromPtr(m.Etag)
@@ -44,6 +45,7 @@ func ShelfFromProto(pb *catalogv1.Shelf) *Shelf {
 		return nil
 	}
 	m := &Shelf{}
+	// not mapped here: bookmark (resource reference)
 	m.Name = pb.GetName()
 	m.DisplayName = pb.GetDisplayName()
 	m.Etag = toPtr(pb.GetEtag())

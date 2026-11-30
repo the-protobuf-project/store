@@ -42,6 +42,7 @@ erDiagram
     }
     Shelf {
         string id PK
+        string bookmark FK
     }
     ShelfFeatured {
         string id PK
@@ -58,6 +59,7 @@ erDiagram
     BookGenres }o--|| Genre : "genre_id"
     Page }o--|| Shelf : "shelf_id"
     Page }o--|| Book : "book_id"
+    Shelf }o--|| Book : "bookmark"
     ShelfFeatured }o--|| Shelf : "shelf_id"
     ShelfFeatured }o--|| Book : "book_id"
 ```
@@ -82,6 +84,7 @@ A shelf holds books.
 | `etag` | `VARCHAR(255)` | nullable |
 | `delete_time` | `TIMESTAMPTZ` | nullable |
 | `expire_time` | `TIMESTAMPTZ` | nullable |
+| `bookmark` | `VARCHAR(255)` | nullable |
 
 ### `Book` → `books`
 

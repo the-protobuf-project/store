@@ -9,7 +9,7 @@
 //
 // Field-mask merge functions shared by every adapter of this schema.
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.1
+// engine:      protokit v1.4.2
 //
 // store — https://github.com/the-protobuf-project/store
 
@@ -88,6 +88,9 @@ func applyShelfMask(merged, in *catalogv1.Shelf, paths []string) {
 	}
 	if repox.InMask(paths, "display_name") {
 		merged.DisplayName = in.GetDisplayName()
+	}
+	if repox.InMask(paths, "bookmark") {
+		merged.Bookmark = in.GetBookmark()
 	}
 	if repox.InMask(paths, "featured") {
 		merged.Featured = in.GetFeatured()

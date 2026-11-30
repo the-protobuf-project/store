@@ -8,7 +8,7 @@
 --
 -- Single-file migration: every schema in one transaction. Idempotent — safe to re-apply.
 -- annotations: entity.v1 dev, store.v1 dev
--- engine:      protokit v1.4.1
+-- engine:      protokit v1.4.2
 --
 -- store — https://github.com/the-protobuf-project/store
 
@@ -33,7 +33,9 @@ CREATE TABLE IF NOT EXISTS "catalog"."shelves" (
     -- When the shelf was soft-deleted.
     "delete_time"  TIMESTAMPTZ,
     -- When the soft-deleted shelf goes for good.
-    "expire_time"  TIMESTAMPTZ
+    "expire_time"  TIMESTAMPTZ,
+    -- The book a reader left off at: a shelf refers to a book while every book refers to its shelf, so neither table can be created with its foreign keys before the other exists.
+    "bookmark"  VARCHAR(255)
 );
 
 -- A book on a shelf: a nested resource, so a reference to it stores its full name and a foreign key to it targets its name column.
@@ -117,6 +119,8 @@ CREATE TABLE IF NOT EXISTS "catalog"."book_genres" (
 );
 
 -- Foreign keys
+ALTER TABLE "catalog"."shelves" DROP CONSTRAINT IF EXISTS "fk_shelves_bookmark";
+ALTER TABLE "catalog"."shelves" ADD CONSTRAINT "fk_shelves_bookmark" FOREIGN KEY ("bookmark") REFERENCES "catalog"."books"("name");
 ALTER TABLE "catalog"."books" DROP CONSTRAINT IF EXISTS "fk_books_primary_genre";
 ALTER TABLE "catalog"."books" ADD CONSTRAINT "fk_books_primary_genre" FOREIGN KEY ("primary_genre") REFERENCES "catalog"."genres"("id");
 ALTER TABLE "catalog"."books" DROP CONSTRAINT IF EXISTS "fk_books_former_genre";
@@ -144,6 +148,7 @@ ALTER TABLE "catalog"."book_genres" ADD CONSTRAINT "fk_book_genres_genre_id" FOR
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS "idx_shelves_delete_time" ON "catalog"."shelves" ("delete_time");
+CREATE INDEX IF NOT EXISTS "idx_shelves_bookmark" ON "catalog"."shelves" ("bookmark");
 CREATE INDEX IF NOT EXISTS "idx_books_delete_time" ON "catalog"."books" ("delete_time");
 CREATE INDEX IF NOT EXISTS "idx_books_shelf_id_id" ON "catalog"."books" ("shelf_id", "id");
 CREATE INDEX IF NOT EXISTS "idx_books_primary_genre" ON "catalog"."books" ("primary_genre");
@@ -166,6 +171,7 @@ COMMENT ON COLUMN "catalog"."shelves"."display_name" IS 'A label for people.';
 COMMENT ON COLUMN "catalog"."shelves"."etag" IS 'Optimistic-concurrency token.';
 COMMENT ON COLUMN "catalog"."shelves"."delete_time" IS 'When the shelf was soft-deleted.';
 COMMENT ON COLUMN "catalog"."shelves"."expire_time" IS 'When the soft-deleted shelf goes for good.';
+COMMENT ON COLUMN "catalog"."shelves"."bookmark" IS 'The book a reader left off at: a shelf refers to a book while every book refers to its shelf, so neither table can be created with its foreign keys before the other exists.';
 COMMENT ON TABLE "catalog"."books" IS 'A book on a shelf: a nested resource, so a reference to it stores its full name and a foreign key to it targets its name column.';
 COMMENT ON COLUMN "catalog"."books"."id" IS 'Unique identifier for the record.';
 COMMENT ON COLUMN "catalog"."books"."name" IS 'The book''s resource name.';
