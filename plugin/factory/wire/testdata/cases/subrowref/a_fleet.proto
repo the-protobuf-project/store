@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+// Package fleet.v1, fleet schema: robots and the tasks a robot runs. Another
+// package of the same database refers to both from value objects.
+package fleet.v1;
+
+import "entity/v1/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option (entity.v1.datasource) = {
+  database: "dispatch_db"
+  schema: "fleet"
+};
+
+// Robot is a top-level resource: a reference to it stores its id.
+message Robot {
+  option (google.api.resource) = {
+    type: "fleet.v1/Robot"
+    pattern: "robots/{robot}"
+    singular: "robot"
+    plural: "robots"
+  };
+
+  // The robot's resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
+
+// RobotTask is nested under its robot: a reference to it stores the name
+// whole.
+message RobotTask {
+  option (google.api.resource) = {
+    type: "fleet.v1/RobotTask"
+    pattern: "robots/{robot}/tasks/{task}"
+    singular: "robotTask"
+    plural: "robotTasks"
+  };
+
+  // The robot task's resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}

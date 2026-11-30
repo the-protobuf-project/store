@@ -12,8 +12,10 @@ package gorm
 //
 //   - synthesized columns (surrogate ids, audit timestamps) are never set from
 //     proto input; audit timestamps still render back out;
-//   - resource-reference columns (google.api.resource_reference) are skipped in
-//     both directions — resource-name↔id mapping stays with the caller;
+//   - a resource's own reference columns (google.api.resource_reference) are
+//     skipped in both directions — resource-name↔id mapping stays with the
+//     caller (the repositories); a value object's are mapped here, since its
+//     row is written and read only through these converters (refs_view.go);
 //   - relationalized sub-rows (value objects) are rendered ToProto from their
 //     preloaded associations, but FromProto graph wiring (fresh ids + FK
 //     assignment + insert order) stays with the caller, composing each
@@ -156,6 +158,7 @@ type helperNeeds struct {
 	Ptr, Ts, Date, Tod, Dur, JSON    bool
 	Doc                              bool // a document column <-> its message, as protojson
 	Dec                              bool // google.type.Decimal <-> NUMERIC, as its decimal string
+	Ref                              bool // a value object's reference <-> the referenced id
 	DT                               bool // google.type.DateTime <-> TIMESTAMPTZ
 	Interval                         bool // google.type.Interval <-> TEXT "start/end"
 	DateVal, TodVal, DurVal, EnumCSV bool
@@ -265,10 +268,24 @@ func convertView(idx *pbIndex, db *schema.Database, s *schema.Schema, pkg string
 			// are handled after the column loop, off the association plan — their
 			// FK columns are synthesized and usually carry no Source.
 			if col.FKModel != "" {
-				if f.Desc.Kind() != protoreflect.MessageKind {
-					fromSkips = append(fromSkips, string(col.Source.Name())+" (resource reference)")
-					toSkips = append(toSkips, string(col.Source.Name())+" (resource reference)")
+				if f.Desc.Kind() == protoreflect.MessageKind {
+					continue
 				}
+				// A value object's reference: nobody else maps it (refs_view.go).
+				typ := goType(col, typeOf)
+				if collection, ok := valueObjectRef(db, t, col); ok && (typ == "string" || typ == "*string") && !f.Desc.IsList() {
+					needs.Ptr = needs.Ptr || typ == "*string"
+					if collection != "" {
+						needs.Ref = true
+						imports.addStd("strings")
+					}
+					from, to := refLines(collection, mField, getter, typ == "*string", func(e string) []string { return assignPB(e, "") })
+					cm.FromLines = append(cm.FromLines, from...)
+					cm.ToLines = append(cm.ToLines, to...)
+					continue
+				}
+				fromSkips = append(fromSkips, string(col.Source.Name())+" (resource reference)")
+				toSkips = append(toSkips, string(col.Source.Name())+" (resource reference)")
 				continue
 			}
 
