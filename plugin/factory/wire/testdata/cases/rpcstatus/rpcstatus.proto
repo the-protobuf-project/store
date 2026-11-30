@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+// Package jobs.v1: a job keeps the error of its last run as a google.rpc.Status,
+// whose details (google.protobuf.Any values such as ErrorInfo and RetryInfo)
+// round-trip with its code and message.
+package jobs.v1;
+
+import "entity/v1/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/any.proto";
+import "google/rpc/status.proto";
+
+option (entity.v1.datasource) = {
+  database: "jobs_db"
+  schema: "jobs"
+};
+
+// Job is a resource whose last run can fail.
+message Job {
+  option (google.api.resource) = {
+    type: "jobs.v1/Job"
+    pattern: "jobs/{job}"
+    singular: "job"
+    plural: "jobs"
+  };
+
+  // The job's resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Why the last run failed, with its details.
+  google.rpc.Status last_error = 2;
+
+  // An opaque payload the job runs on.
+  google.protobuf.Any payload = 3;
+
+  // Extra payloads.
+  repeated google.protobuf.Any attachments = 4;
+}
