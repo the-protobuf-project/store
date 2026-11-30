@@ -87,6 +87,12 @@ func fromPtr[T any](p *T) T {
 	}
 	return *p
 }
+{{end}}{{if .Needs.Ref}}
+// refID is the id a reference to a top-level resource stores: the last
+// segment of its name ("robots/r1" is stored as "r1").
+func refID(name string) string {
+	return name[strings.LastIndex(name, "/")+1:]
+}
 {{end}}{{if .Needs.Ts}}
 // tsToGo maps a proto timestamp onto a nullable TIMESTAMPTZ value.
 func tsToGo(ts *timestamppb.Timestamp) *time.Time {

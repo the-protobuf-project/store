@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+// Package dispatch.v1, dispatch schema: a task keeps the robots it
+// considered as value objects, each naming a robot of the fleet package. The
+// repositories map a resource's own references; a value object's are mapped
+// by its converters, since nothing else writes or reads its row.
+package dispatch.v1;
+
+import "entity/v1/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option (entity.v1.datasource) = {
+  database: "dispatch_db"
+  schema: "dispatch"
+};
+
+// Task is a resource with a reference of its own and value objects that
+// carry references.
+message Task {
+  option (google.api.resource) = {
+    type: "dispatch.v1/Task"
+    pattern: "tasks/{task}"
+    singular: "task"
+    plural: "tasks"
+  };
+
+  // The task's resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The robot assigned: the repository maps it.
+  string robot = 2 [(google.api.resource_reference).type = "fleet.v1/Robot"];
+
+  // Every robot considered, as child rows.
+  repeated Candidate candidates = 3;
+
+  // The robot chosen, as a row of its own.
+  Candidate chosen = 4;
+}
+
+// Candidate is a value object naming a robot and, once it accepted, its
+// task.
+message Candidate {
+  // The robot considered.
+  string robot = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "fleet.v1/Robot"
+  ];
+
+  // The task the robot created, once it accepted.
+  string robot_task = 2 [(google.api.resource_reference).type = "fleet.v1/RobotTask"];
+
+  // How far the robot was, in metres.
+  double distance_meters = 3;
+}
