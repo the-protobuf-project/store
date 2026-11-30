@@ -132,3 +132,27 @@ func TestGormMigrateExternalIsIdempotent(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A shelf's bookmark names a book and every book names its shelf: one
+// Migrate on an empty database creates both tables and both foreign keys.
+func TestGormMigrateMutualReferences(t *testing.T) {
+	db := freshDB(t)
+	if err := catalog.Default.EnsureSchemas(db); err != nil {
+		t.Fatal(err)
+	}
+	if err := catalog.Default.Migrate(db); err != nil {
+		t.Fatalf("migrate on an empty database: %v", err)
+	}
+	for _, table := range []string{"catalog.shelves", "catalog.books"} {
+		var n int64
+		if err := db.Raw("SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND conrelid = ?::regclass", table).Scan(&n).Error; err != nil {
+			t.Fatal(err)
+		}
+		if n == 0 {
+			t.Errorf("%s has no foreign keys", table)
+		}
+	}
+	if err := catalog.Default.Migrate(db); err != nil {
+		t.Fatalf("migrate again: %v", err)
+	}
+}

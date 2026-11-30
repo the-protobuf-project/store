@@ -49,6 +49,14 @@ message Shelf {
     (google.api.field_behavior) = OPTIONAL,
     (google.api.resource_reference) = {type: "catalog.example.com/Book"}
   ];
+
+  // The book a reader left off at: a shelf refers to a book while every book
+  // refers to its shelf, so neither table can be created with its foreign
+  // keys before the other exists.
+  string bookmark = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference) = {type: "catalog.example.com/Book"}
+  ];
 }
 
 // A book on a shelf: a nested resource, so a reference to it stores its full

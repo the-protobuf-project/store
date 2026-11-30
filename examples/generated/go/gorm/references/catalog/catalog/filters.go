@@ -9,7 +9,7 @@
 //
 // AIP-160 filter / AIP-132 order_by specs — data for the shared filterx engines.
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.1
+// engine:      protokit v1.4.2
 //
 // store — https://github.com/the-protobuf-project/store
 
@@ -24,6 +24,7 @@ import (
 var ShelfFilterSpec = filterx.Spec{
 	Table: `"catalog"."shelves"`,
 	Fields: map[string]filterx.FieldSpec{
+		"bookmark":     {Column: "bookmark", Kind: filterx.KindText},
 		"delete_time":  {Column: "delete_time", Kind: filterx.KindTimestamp},
 		"display_name": {Column: "display_name", Kind: filterx.KindText},
 		"etag":         {Column: "etag", Kind: filterx.KindText},

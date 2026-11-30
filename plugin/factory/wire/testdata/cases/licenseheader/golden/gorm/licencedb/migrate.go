@@ -57,9 +57,31 @@ func (r *Registry) Register(models ...any) *Registry {
 // Models returns every registered model, in registration order.
 func (r *Registry) Models() []any { return r.models }
 
-// Migrate runs AutoMigrate for every registered model.
+// Migrate creates every registered model's table, then its foreign keys.
+// AutoMigrate adds a table's foreign keys as it creates the table, so two
+// tables that refer to each other cannot both be created on an empty database:
+// whichever comes first names a table that is not there yet. Given a *gorm.DB,
+// Migrate first runs AutoMigrate with foreign keys left out, so every table
+// exists, then runs it as configured, which adds the keys the first pass left
+// out. Any other Migrator gets the one AutoMigrate.
 func (r *Registry) Migrate(db Migrator) error {
+	if g, ok := db.(*gorm.DB); ok && !g.DisableForeignKeyConstraintWhenMigrating {
+		if err := withoutForeignKeys(g).AutoMigrate(r.models...); err != nil {
+			return err
+		}
+	}
 	return db.AutoMigrate(r.models...)
+}
+
+// withoutForeignKeys is db with foreign keys left out of migrations. The
+// setting lives on the Config every session of db shares, so it is changed
+// on a copy.
+func withoutForeignKeys(db *gorm.DB) *gorm.DB {
+	tx := db.Session(&gorm.Session{NewDB: true})
+	cfg := *tx.Config
+	cfg.DisableForeignKeyConstraintWhenMigrating = true
+	tx.Config = &cfg
+	return tx
 }
 
 // MigrateExternal adds this database's foreign keys into other databases'

@@ -8,7 +8,7 @@
 // schema:   catalog
 //
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.1
+// engine:      protokit v1.4.2
 // runtime:     gorm.io/gorm
 //
 // store — https://github.com/the-protobuf-project/store
@@ -48,6 +48,7 @@ type ShelfStoreIface interface {
 	GetByID(ctx context.Context, id string) (*Shelf, error)
 	DeleteByID(ctx context.Context, id string) error
 	GetByName(ctx context.Context, v string) (*Shelf, error)
+	ListByBookmarkID(ctx context.Context, id string, opts storex.ListOptions) ([]Shelf, error)
 }
 
 // ShelfStore provides typed CRUD access to Shelf records.
@@ -131,4 +132,14 @@ func (s *ShelfStore) GetByName(ctx context.Context, v string) (*Shelf, error) {
 		return nil, err
 	}
 	return &m, nil
+}
+
+// ListByBookmarkID returns the Shelf records whose bookmark matches id, with opts applied.
+func (s *ShelfStore) ListByBookmarkID(ctx context.Context, id string, opts storex.ListOptions) ([]Shelf, error) {
+	var out []Shelf
+	q := opts.Apply(s.DB.WithContext(ctx).Where("bookmark = ?", id))
+	if err := q.Find(&out).Error; err != nil {
+		return nil, err
+	}
+	return out, nil
 }

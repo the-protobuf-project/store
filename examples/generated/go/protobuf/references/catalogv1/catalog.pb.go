@@ -46,7 +46,11 @@ type Shelf struct {
 	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// Books on show, of this shelf or another: a repeated reference to a
 	// nested resource, kept in a join table with each book's full name.
-	Featured      []string `protobuf:"bytes,6,rep,name=featured,proto3" json:"featured,omitempty"`
+	Featured []string `protobuf:"bytes,6,rep,name=featured,proto3" json:"featured,omitempty"`
+	// The book a reader left off at: a shelf refers to a book while every book
+	// refers to its shelf, so neither table can be created with its foreign
+	// keys before the other exists.
+	Bookmark      string `protobuf:"bytes,7,opt,name=bookmark,proto3" json:"bookmark,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -121,6 +125,13 @@ func (x *Shelf) GetFeatured() []string {
 		return x.Featured
 	}
 	return nil
+}
+
+func (x *Shelf) GetBookmark() string {
+	if x != nil {
+		return x.Bookmark
+	}
+	return ""
 }
 
 // A book on a shelf: a nested resource, so a reference to it stores its full
@@ -372,7 +383,7 @@ var File_refdemo_catalog_v1_catalog_proto protoreflect.FileDescriptor
 
 const file_refdemo_catalog_v1_catalog_proto_rawDesc = "" +
 	"\n" +
-	" refdemo/catalog/v1/catalog.proto\x12\x12refdemo.catalog.v1\x1a\x1bentity/v1/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1astore/v1/annotations.proto\"\xea\x02\n" +
+	" refdemo/catalog/v1/catalog.proto\x12\x12refdemo.catalog.v1\x1a\x1bentity/v1/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1astore/v1/annotations.proto\"\xa8\x03\n" +
 	"\x05Shelf\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12&\n" +
 	"\fdisplay_name\x18\x02 \x01(\tB\x03\xe0A\x02R\vdisplayName\x12\x17\n" +
@@ -382,7 +393,9 @@ const file_refdemo_catalog_v1_catalog_proto_rawDesc = "" +
 	"\vexpire_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
 	"expireTime\x12<\n" +
 	"\bfeatured\x18\x06 \x03(\tB \xe0A\x01\xfaA\x1a\n" +
-	"\x18catalog.example.com/BookR\bfeatured:E\xeaA<\n" +
+	"\x18catalog.example.com/BookR\bfeatured\x12<\n" +
+	"\bbookmark\x18\a \x01(\tB \xe0A\x01\xfaA\x1a\n" +
+	"\x18catalog.example.com/BookR\bbookmark:E\xeaA<\n" +
 	"\x19catalog.example.com/Shelf\x12\x0fshelves/{shelf}*\ashelves2\x05shelf\xca\xf3\x18\x02\x18\x01\"\xfc\x04\n" +
 	"\x04Book\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12\x19\n" +
