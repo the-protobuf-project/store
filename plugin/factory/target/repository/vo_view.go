@@ -25,6 +25,7 @@ type voGorm struct {
 	Updates        []string // merged → existing fragments inside the update transaction
 	StaleDels      []string // stale-row deletions after the row update
 	DeleteCleanups []string // VO-row removals after the owner row's delete
+	Detach         []string // association fields cleared so Save writes only the row
 	MaskLines      []string // oneof group merges spliced into apply<X>Mask
 	CrossPkgs      []string // gorm packages of cross-schema value objects (imports)
 	// MaskOneofs maps a oneof's Go name to its index in MaskLines, so an inline
@@ -56,6 +57,11 @@ func voGormFragments(pkg string, r *resource) voGorm {
 		out.StaleVars = append(out.StaleVars, fmt.Sprintf("var stale%s string", v.PBGoName))
 		out.StaleDels = append(out.StaleDels, voStaleDelete(pkg, v))
 		out.DeleteCleanups = append(out.DeleteCleanups, voDeleteCleanup(pkg, v))
+		// The update reads the row with this association preloaded, and
+		// GORM's Save upserts a loaded association and copies its id back
+		// into the foreign key: left attached, a replaced value object would
+		// win over the new one and then be deleted as stale.
+		out.Detach = append(out.Detach, fmt.Sprintf("existing.%s = nil", v.AssocField))
 	}
 	out.Preloads = strings.Join(preloads, "")
 

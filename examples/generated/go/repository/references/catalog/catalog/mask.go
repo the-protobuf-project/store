@@ -61,6 +61,9 @@ func applyGenreMask(merged, in *catalogv1.Genre, paths []string) {
 	if repox.InMask(paths, "display_name") {
 		merged.DisplayName = in.GetDisplayName()
 	}
+	if repox.GroupTouched(paths, "location") {
+		merged.Location = in.GetLocation()
+	}
 }
 
 // applyPageMask merges the masked fields of in onto merged. An empty

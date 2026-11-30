@@ -97,6 +97,9 @@ type Genre struct {
 	Name string `gorm:"column:name;not null;uniqueIndex" json:"name" validate:"required"`
 	// The genre as it is shown.
 	DisplayName string `gorm:"column:display_name;not null" json:"display_name" validate:"required"`
+	// Foreign key to Location.
+	LocationID *string   `gorm:"column:location_id;index:idx_genres_location_id" json:"location_id,omitempty"`
+	Location   *Location `gorm:"foreignKey:LocationID;constraint:OnDelete:SET NULL" json:"location,omitempty"`
 	// Back-relation: Book records that reference this via primary_genre.
 	Books []Book `gorm:"foreignKey:PrimaryGenreID" json:"books,omitempty"`
 	// Back-relation: Book records that reference this via former_genre.
@@ -124,6 +127,20 @@ type Page struct {
 }
 
 func (*Page) TableName() string { return "catalog.pages" }
+
+// A place in the library.
+type Location struct {
+	// Unique identifier for the record.
+	ID string `gorm:"column:id;primaryKey;not null" json:"id"`
+	// The room.
+	Room *string `gorm:"column:room" json:"room,omitempty"`
+	// The bay within the room.
+	Bay *int32 `gorm:"column:bay" json:"bay,omitempty"`
+	// Back-relation: Genre records that reference this via location_id.
+	Genres []Genre `gorm:"foreignKey:LocationID;constraint:OnDelete:SET NULL" json:"genres,omitempty"`
+}
+
+func (*Location) TableName() string { return "catalog.locations" }
 
 // Join table for the many-to-many relation Shelf.featured ↔ Book.
 type ShelfFeatured struct {

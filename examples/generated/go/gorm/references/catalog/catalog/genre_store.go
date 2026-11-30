@@ -8,7 +8,7 @@
 // schema:   catalog
 //
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.1
+// engine:      protokit v1.4.2
 // runtime:     gorm.io/gorm
 //
 // store — https://github.com/the-protobuf-project/store
@@ -48,6 +48,7 @@ type GenreStoreIface interface {
 	GetByID(ctx context.Context, id string) (*Genre, error)
 	DeleteByID(ctx context.Context, id string) error
 	GetByName(ctx context.Context, v string) (*Genre, error)
+	ListByLocationID(ctx context.Context, id string, opts storex.ListOptions) ([]Genre, error)
 }
 
 // GenreStore provides typed CRUD access to Genre records.
@@ -131,4 +132,14 @@ func (s *GenreStore) GetByName(ctx context.Context, v string) (*Genre, error) {
 		return nil, err
 	}
 	return &m, nil
+}
+
+// ListByLocationID returns the Genre records whose location_id matches id, with opts applied.
+func (s *GenreStore) ListByLocationID(ctx context.Context, id string, opts storex.ListOptions) ([]Genre, error) {
+	var out []Genre
+	q := opts.Apply(s.DB.WithContext(ctx).Where("location_id = ?", id))
+	if err := q.Find(&out).Error; err != nil {
+		return nil, err
+	}
+	return out, nil
 }

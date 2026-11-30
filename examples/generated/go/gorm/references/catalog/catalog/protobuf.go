@@ -96,6 +96,7 @@ func GenreToProto(m *Genre) *catalogv1.Genre {
 	out := &catalogv1.Genre{}
 	out.Name = m.Name
 	out.DisplayName = m.DisplayName
+	out.Location = LocationToProto(m.Location)
 	return out
 }
 
@@ -107,6 +108,7 @@ func GenreFromProto(pb *catalogv1.Genre) *Genre {
 		return nil
 	}
 	m := &Genre{}
+	// not mapped here: location (sub-row graph)
 	m.Name = pb.GetName()
 	m.DisplayName = pb.GetDisplayName()
 	return m
@@ -134,6 +136,31 @@ func PageFromProto(pb *catalogv1.Page) *Page {
 	m := &Page{}
 	m.Name = pb.GetName()
 	m.Text = toPtr(pb.GetText())
+	return m
+}
+
+// LocationToProto converts the stored row (with its belongs-to associations,
+// when preloaded) to its proto message. Nil in, nil out.
+func LocationToProto(m *Location) *catalogv1.Location {
+	if m == nil {
+		return nil
+	}
+	out := &catalogv1.Location{}
+	out.Room = fromPtr(m.Room)
+	out.Bay = fromPtr(m.Bay)
+	return out
+}
+
+// LocationFromProto maps the proto message's data fields onto a fresh row.
+// It never invents keys or relations: primary keys, resource references, and
+// sub-row graph wiring stay with the caller. Nil in, nil out.
+func LocationFromProto(pb *catalogv1.Location) *Location {
+	if pb == nil {
+		return nil
+	}
+	m := &Location{}
+	m.Room = toPtr(pb.GetRoom())
+	m.Bay = toPtr(pb.GetBay())
 	return m
 }
 

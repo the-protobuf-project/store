@@ -407,6 +407,8 @@ func (r *GormMemberRepository) updateTx(ctx context.Context, tx *gorm.DB, key st
 			existing.SpanCase = &c
 		}
 	}
+	existing.Window = nil
+	existing.DateRange = nil
 	existing.Etag = repox.Ptr(repox.NewULID())
 	if err := r.store(tx).Update(ctx, &existing); err != nil {
 		return err
@@ -869,6 +871,7 @@ func (r *GormOrganisationRepository) updateTx(ctx context.Context, tx *gorm.DB, 
 			existing.HqID = repox.Ptr(vo.ID)
 		}
 	}
+	existing.Hq = nil
 	existing.Etag = repox.Ptr(repox.NewULID())
 	if err := r.store(tx).Update(ctx, &existing); err != nil {
 		return err

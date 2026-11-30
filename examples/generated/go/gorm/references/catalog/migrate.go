@@ -123,6 +123,7 @@ var Default = New().Register(
 	&catalog.Book{},
 	&catalog.Genre{},
 	&catalog.Page{},
+	&catalog.Location{},
 	&catalog.ShelfFeatured{},
 	&catalog.BookFiledUnder{},
 	&catalog.BookGenres{},

@@ -59,6 +59,15 @@ message Shelf {
   ];
 }
 
+// A place in the library.
+message Location {
+  // The room.
+  string room = 1;
+
+  // The bay within the room.
+  int32 bay = 2;
+}
+
 // A book on a shelf: a nested resource, so a reference to it stores its full
 // name and a foreign key to it targets its name column.
 message Book {
@@ -138,6 +147,10 @@ message Genre {
 
   // The genre as it is shown.
   string display_name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Where the genre's books are shelved: a value object, stored as a row of
+  // its own that an update replaces.
+  Location location = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // A page of a book: nested two deep, so the row it hangs off is a nested

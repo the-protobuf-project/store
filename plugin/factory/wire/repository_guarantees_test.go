@@ -317,3 +317,27 @@ func TestIfMatchGuardsTheWrite(t *testing.T) {
 		t.Fatalf("no hard delete guarded by an etag in the goldens (gorm %d, graphql %d): the check checks nothing", hardGorm, hardGQL)
 	}
 }
+
+// An update reads its row with its value objects preloaded, and GORM's Save
+// upserts a loaded association and copies its id back into the foreign key,
+// over the one the update just set. Every association the update preloads
+// is cleared before the row is saved.
+func TestGormUpdateDetachesPreloads(t *testing.T) {
+	update := regexp.MustCompile(`func \(r \*Gorm(\w+)Repository\) updateTx\(`)
+	preload := regexp.MustCompile(`\.Preload\("(\w+)"`)
+	for _, dir := range repositoryGoldens {
+		src := readGolden(t, dir, "gorm.go")
+		for _, sig := range update.FindAllString(src, -1) {
+			body, _ := funcBody(src, sig)
+			save := strings.Index(body, "r.store(tx).Update(ctx, &existing)")
+			if save < 0 {
+				continue
+			}
+			for _, m := range preload.FindAllStringSubmatch(body, -1) {
+				if !strings.Contains(body[:save], "existing."+m[1]+" = nil") {
+					t.Errorf("%s: %s saves the row with %s still attached", dir, sig, m[1])
+				}
+			}
+		}
+	}
+}

@@ -273,7 +273,7 @@ func gormResourceViews(pb *pbIndex, db *schema.Database, s *schema.Schema, resou
 		v.VOMaskLines = append(v.VOMaskLines, gg.MaskLines...)
 		v.CrossVOPkgs = append(v.CrossVOPkgs, gg.CrossPkgs...)
 		v.DeepAfterCreates = gg.AfterCreates
-		v.DeepDetach = gg.Detach
+		v.DeepDetach = append(vg.Detach, gg.Detach...)
 		if len(r.Graph) > 0 {
 			v.DeletePreloads = v.Preloads
 		}

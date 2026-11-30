@@ -74,8 +74,11 @@ var BookFilterSpec = filterx.Spec{
 var GenreFilterSpec = filterx.Spec{
 	Table: `"catalog"."genres"`,
 	Fields: map[string]filterx.FieldSpec{
-		"display_name": {Column: "display_name", Kind: filterx.KindText},
-		"name":         {Column: "name", Kind: filterx.KindText},
+		"display_name":  {Column: "display_name", Kind: filterx.KindText},
+		"location":      {Column: "location_id", Kind: filterx.KindRef},
+		"location.bay":  {Column: "location_id", Kind: filterx.KindInt, Via: &filterx.Via{Table: `"catalog"."locations"`, Key: "id", Column: "bay"}},
+		"location.room": {Column: "location_id", Kind: filterx.KindText, Via: &filterx.Via{Table: `"catalog"."locations"`, Key: "id", Column: "room"}},
+		"name":          {Column: "name", Kind: filterx.KindText},
 	},
 	Sort: map[string]filterx.SortSpec{
 		"display_name": {Column: "display_name", Kind: filterx.KindText, NotNull: true},
@@ -97,6 +100,21 @@ var PageFilterSpec = filterx.Spec{
 	Sort: map[string]filterx.SortSpec{
 		"name": {Column: "name", Kind: filterx.KindText, NotNull: true},
 		"text": {Column: "text", Kind: filterx.KindText},
+	},
+	PK: []filterx.SortSpec{{Column: "id", Kind: filterx.KindText, NotNull: true}},
+}
+
+// LocationFilterSpec is Location's AIP-160 filter / AIP-132 order_by surface,
+// consumed by the filterx.Gorm, filterx.Hasura and filterx.OpenSearch engines.
+var LocationFilterSpec = filterx.Spec{
+	Table: `"catalog"."locations"`,
+	Fields: map[string]filterx.FieldSpec{
+		"bay":  {Column: "bay", Kind: filterx.KindInt},
+		"room": {Column: "room", Kind: filterx.KindText},
+	},
+	Sort: map[string]filterx.SortSpec{
+		"bay":  {Column: "bay", Kind: filterx.KindInt},
+		"room": {Column: "room", Kind: filterx.KindText},
 	},
 	PK: []filterx.SortSpec{{Column: "id", Kind: filterx.KindText, NotNull: true}},
 }
