@@ -8,7 +8,7 @@ Generated from Protobuf by protoc-gen-store. Source of truth is the `.proto` fil
 
 | Models | Enums |
 | ---: | ---: |
-| 7 | 0 |
+| 8 | 0 |
 
 ## Entity relationships
 
@@ -34,6 +34,10 @@ erDiagram
     }
     Genre {
         string id PK
+        string location_id FK
+    }
+    Location {
+        string id PK
     }
     Page {
         string id PK
@@ -57,6 +61,7 @@ erDiagram
     BookFiledUnder }o--|| Shelf : "shelf_id"
     BookGenres }o--|| Book : "book_id"
     BookGenres }o--|| Genre : "genre_id"
+    Genre }o--|| Location : "location_id"
     Page }o--|| Shelf : "shelf_id"
     Page }o--|| Book : "book_id"
     Shelf }o--|| Book : "bookmark"
@@ -114,6 +119,7 @@ A genre books are classed under: deleted outright, with no soft delete.
 | `id` | `CHAR(26)` | not null |
 | `name` | `VARCHAR(255)` | not null |
 | `display_name` | `VARCHAR(255)` | not null |
+| `location_id` | `CHAR(26)` | nullable |
 
 ### `Page` → `pages`
 
@@ -126,6 +132,16 @@ A page of a book: nested two deep, so the row it hangs off is a nested resource'
 | `text` | `VARCHAR(255)` | nullable |
 | `shelf_id` | `CHAR(26)` | not null |
 | `book_id` | `CHAR(26)` | not null |
+
+### `Location` → `locations`
+
+A place in the library.
+
+| Column | Type | Null |
+| --- | --- | --- |
+| `id` | `CHAR(26)` | not null |
+| `room` | `VARCHAR(255)` | nullable |
+| `bay` | `INTEGER` | nullable |
 
 ### `ShelfFeatured` → `shelf_featured`
 

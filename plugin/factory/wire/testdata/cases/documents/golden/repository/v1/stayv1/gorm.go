@@ -317,6 +317,7 @@ func (r *GormBookingRepository) updateTx(ctx context.Context, tx *gorm.DB, key s
 			existing.NoteID = repox.Ptr(vo.ID)
 		}
 	}
+	existing.Note = nil
 	if err := r.store(tx).Update(ctx, &existing); err != nil {
 		return err
 	}

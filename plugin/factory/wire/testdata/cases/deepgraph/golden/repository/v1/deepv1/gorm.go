@@ -1013,6 +1013,8 @@ func (r *GormMeetingRepository) updateTx(ctx context.Context, tx *gorm.DB, key s
 			existing.RuleID = repox.Ptr(n16.ID)
 		}
 	}
+	existing.Start = nil
+	existing.End = nil
 	existing.Rule = nil
 	existing.Etag = repox.Ptr(repox.NewULID())
 	if err := r.store(tx).Update(ctx, &existing); err != nil {

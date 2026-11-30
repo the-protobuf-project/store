@@ -785,7 +785,7 @@ type GormGenreRepository struct {
 	// ListOverrides substitute the generated dispatch for single filter fields
 	// (e.g. a derived state computed via subqueries).
 	ListOverrides map[string]filterx.SQLHandler
-	// Store, when set, builds the store the adapter writes and reads
+	// Store, when set, builds the store the adapter writes
 	// through over db -- DB, or the transaction a write runs in: a decorator
 	// (a read-through cache, an instrumented store) over
 	// catalog.NewGenreStore(db). Nil uses that store as it is.
@@ -825,7 +825,7 @@ func (r *GormGenreRepository) Create(ctx context.Context, in *catalogv1.Genre) (
 	m := catalog.GenreFromProto(in)
 	m.ID = id
 	m.Name = in.GetName()
-	if err := r.store(r.DB).Create(ctx, m); err != nil {
+	if err := r.DB.Transaction(func(tx *gorm.DB) error { return r.insertTx(ctx, tx, in, m) }); err != nil {
 		return nil, repox.MapGormErr(err)
 	}
 	return r.get(ctx, id)
@@ -852,17 +852,8 @@ func (r *GormGenreRepository) rowKey(name string) (string, error) {
 // get loads by row key (rowKey) — the private read every generated method
 // re-reads through, so Tier-2 overrides of Get never re-enter generated writes.
 func (r *GormGenreRepository) get(ctx context.Context, key string) (*catalogv1.Genre, error) {
-	if r.Store != nil {
-		// One row: read through the store, so a decorator (a read-through
-		// cache) serves it.
-		m, err := r.Store(r.DB).GetByID(ctx, key)
-		if err != nil {
-			return nil, repox.MapGormErr(err)
-		}
-		return r.toProto(ctx, m)
-	}
 	var m catalog.Genre
-	if err := r.DB.WithContext(ctx).First(&m, "id = ?", key).Error; err != nil {
+	if err := r.DB.WithContext(ctx).Preload("Location").First(&m, "id = ?", key).Error; err != nil {
 		return nil, repox.MapGormErr(err)
 	}
 	return r.toProto(ctx, &m)
@@ -980,10 +971,13 @@ func (r *GormGenreRepository) list(ctx context.Context, scope *gorm.DB, in repox
 // fields it names, and the columns the page is sorted by.
 func (r *GormGenreRepository) reads(db *gorm.DB, in repox.ListInput) *gorm.DB {
 	if len(in.ReadMask) == 0 {
-		return db
+		return db.Preload("Location")
 	}
 	if omit := repox.Unread(genreColumns, in.ReadMask, repox.OrderColumns(catalog.GenreFilterSpec, in.OrderBy)...); len(omit) > 0 {
 		db = db.Omit(omit...)
+	}
+	if repox.Reads(in.ReadMask, "location") {
+		db = db.Preload("Location")
 	}
 	return db
 }
@@ -1015,11 +1009,12 @@ func (r *GormGenreRepository) Update(ctx context.Context, in *catalogv1.Genre, p
 // server-owned fields written alongside (UpdateWithOutputOnly); nil for Update.
 func (r *GormGenreRepository) updateTx(ctx context.Context, tx *gorm.DB, key string, in *catalogv1.Genre, paths, outputPaths []string) error {
 	var existing catalog.Genre
-	if err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).First(&existing, "id = ?", key).Error; err != nil {
+	if err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Preload("Location").First(&existing, "id = ?", key).Error; err != nil {
 		return err
 	}
 	id := existing.ID
 	_ = id
+	var staleLocation string
 	existingPB := catalog.GenreToProto(&existing)
 	merged := proto.Clone(existingPB).(*catalogv1.Genre)
 	applyGenreMask(merged, in, paths)
@@ -1032,7 +1027,30 @@ func (r *GormGenreRepository) updateTx(ctx context.Context, tx *gorm.DB, key str
 	_ = next
 	existing.Name = next.Name
 	existing.DisplayName = next.DisplayName
-	return r.store(tx).Update(ctx, &existing)
+	if repox.GroupTouched(paths, "location") {
+		if existing.LocationID != nil {
+			staleLocation = *existing.LocationID
+		}
+		existing.LocationID = nil
+		if v := merged.GetLocation(); v != nil {
+			vo := catalog.LocationFromProto(v)
+			vo.ID = repox.NewULID()
+			if err := tx.WithContext(ctx).Create(vo).Error; err != nil {
+				return err
+			}
+			existing.LocationID = repox.Ptr(vo.ID)
+		}
+	}
+	existing.Location = nil
+	if err := r.store(tx).Update(ctx, &existing); err != nil {
+		return err
+	}
+	if staleLocation != "" {
+		if err := tx.WithContext(ctx).Delete(&catalog.Location{}, "id = ?", staleLocation).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // newRow builds the row a Batch inserts for in, and the
@@ -1054,6 +1072,25 @@ func (r *GormGenreRepository) newRow(in *catalogv1.Genre) (*catalog.Genre, *cata
 	return m, in, nil
 }
 
+// insertTx writes m inside tx with the value-object rows in carries: those
+// it points at first, then m, then its children and its join rows.
+func (r *GormGenreRepository) insertTx(ctx context.Context, tx *gorm.DB, in *catalogv1.Genre, m *catalog.Genre) error {
+	id := m.ID
+	_ = id
+	if v := in.GetLocation(); v != nil {
+		vo := catalog.LocationFromProto(v)
+		vo.ID = repox.NewULID()
+		if err := tx.WithContext(ctx).Create(vo).Error; err != nil {
+			return err
+		}
+		m.LocationID = repox.Ptr(vo.ID)
+	}
+	if err := r.store(tx).Create(ctx, m); err != nil {
+		return err
+	}
+	return nil
+}
+
 // Delete removes the record addressed by its resource name.
 func (r *GormGenreRepository) Delete(ctx context.Context, name string) error {
 	key, err := r.rowKey(name)
@@ -1068,11 +1105,9 @@ func (r *GormGenreRepository) Delete(ctx context.Context, name string) error {
 	if err := r.refuseReferenced(ctx, r.DB, key, name); err != nil {
 		return err
 	}
-	var existing catalog.Genre
-	if err := r.DB.WithContext(ctx).First(&existing, "id = ?", key).Error; err != nil {
-		return repox.MapGormErr(err)
-	}
-	return repox.MapGormErr(r.store(r.DB).DeleteByID(ctx, existing.ID))
+	return repox.MapGormErr(r.DB.Transaction(func(tx *gorm.DB) error {
+		return r.purgeTx(ctx, tx, key)
+	}))
 }
 
 // refuseReferenced refuses to delete the row found by key (rowKey), named
@@ -1095,6 +1130,24 @@ func (r *GormGenreRepository) refuseReferenced(ctx context.Context, db *gorm.DB,
 // optional reference, its owner deleted or not, still names the Genre
 // row with the given key (rowKey).
 const genreDeleteReferencedSQL = `SELECT EXISTS (SELECT 1 FROM "catalog"."book_genres" r0 WHERE r0."genre_id" = t."id") OR EXISTS (SELECT 1 FROM "catalog"."books" r1 WHERE r1."primary_genre" = t."id") FROM "catalog"."genres" t WHERE t."id" = ?`
+
+// purgeTx removes the row found by key (rowKey) inside tx, with the
+// value-object rows it owns; gorm.ErrRecordNotFound when there is no such row.
+func (r *GormGenreRepository) purgeTx(ctx context.Context, tx *gorm.DB, key string) error {
+	var existing catalog.Genre
+	if err := tx.WithContext(ctx).First(&existing, "id = ?", key).Error; err != nil {
+		return err
+	}
+	if err := r.store(tx).DeleteByID(ctx, existing.ID); err != nil {
+		return err
+	}
+	if existing.LocationID != nil {
+		if err := tx.WithContext(ctx).Delete(&catalog.Location{}, "id = ?", *existing.LocationID).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // ListByKeys reads every record whose filter field field is one of keys; see
 // repox.ListByKeys.
@@ -2251,7 +2304,7 @@ func (b *gormBatch) CreateGenre(in *catalogv1.Genre) (string, error) {
 	}
 	queueGenreReferences(b.u, named, nil)
 	b.u.QueueGorm(locks, func(ctx context.Context, tx *gorm.DB) error {
-		return r.store(tx).Create(ctx, m)
+		return r.insertTx(ctx, tx, named, m)
 	})
 	b.u.Record(repox.Change{Type: "catalog.example.com/Genre", Name: named.GetName(), Op: repox.ChangeCreate, Record: named})
 	return named.GetName(), nil
@@ -2288,7 +2341,10 @@ func (b *gormBatch) DeleteGenre(name string) {
 		if err := r.refuseReferenced(ctx, tx, key, name); err != nil {
 			return err
 		}
-		return tx.WithContext(ctx).Delete(&catalog.Genre{}, "id = ?", key).Error
+		if err := r.purgeTx(ctx, tx, key); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		return nil
 	})
 	b.u.Record(repox.Change{Type: "catalog.example.com/Genre", Name: name, Op: repox.ChangeDelete, LoadPrior: repox.PriorOf(name, getGenre)})
 }

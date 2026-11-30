@@ -301,6 +301,7 @@ func (r *GormEventRepository) updateTx(ctx context.Context, tx *gorm.DB, key str
 			existing.WindowID = repox.Ptr(vo.ID)
 		}
 	}
+	existing.Window = nil
 	if err := r.store(tx).Update(ctx, &existing); err != nil {
 		return err
 	}

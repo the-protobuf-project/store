@@ -134,6 +134,61 @@ func (x *Shelf) GetBookmark() string {
 	return ""
 }
 
+// A place in the library.
+type Location struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The room.
+	Room string `protobuf:"bytes,1,opt,name=room,proto3" json:"room,omitempty"`
+	// The bay within the room.
+	Bay           int32 `protobuf:"varint,2,opt,name=bay,proto3" json:"bay,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Location) Reset() {
+	*x = Location{}
+	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Location) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Location) ProtoMessage() {}
+
+func (x *Location) ProtoReflect() protoreflect.Message {
+	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Location.ProtoReflect.Descriptor instead.
+func (*Location) Descriptor() ([]byte, []int) {
+	return file_refdemo_catalog_v1_catalog_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Location) GetRoom() string {
+	if x != nil {
+		return x.Room
+	}
+	return ""
+}
+
+func (x *Location) GetBay() int32 {
+	if x != nil {
+		return x.Bay
+	}
+	return 0
+}
+
 // A book on a shelf: a nested resource, so a reference to it stores its full
 // name and a foreign key to it targets its name column.
 type Book struct {
@@ -170,7 +225,7 @@ type Book struct {
 
 func (x *Book) Reset() {
 	*x = Book{}
-	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[1]
+	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -182,7 +237,7 @@ func (x *Book) String() string {
 func (*Book) ProtoMessage() {}
 
 func (x *Book) ProtoReflect() protoreflect.Message {
-	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[1]
+	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -195,7 +250,7 @@ func (x *Book) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Book.ProtoReflect.Descriptor instead.
 func (*Book) Descriptor() ([]byte, []int) {
-	return file_refdemo_catalog_v1_catalog_proto_rawDescGZIP(), []int{1}
+	return file_refdemo_catalog_v1_catalog_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Book) GetName() string {
@@ -274,14 +329,17 @@ type Genre struct {
 	// The genre's resource name.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The genre as it is shown.
-	DisplayName   string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	DisplayName string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	// Where the genre's books are shelved: a value object, stored as a row of
+	// its own that an update replaces.
+	Location      *Location `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Genre) Reset() {
 	*x = Genre{}
-	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[2]
+	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -293,7 +351,7 @@ func (x *Genre) String() string {
 func (*Genre) ProtoMessage() {}
 
 func (x *Genre) ProtoReflect() protoreflect.Message {
-	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[2]
+	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -306,7 +364,7 @@ func (x *Genre) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Genre.ProtoReflect.Descriptor instead.
 func (*Genre) Descriptor() ([]byte, []int) {
-	return file_refdemo_catalog_v1_catalog_proto_rawDescGZIP(), []int{2}
+	return file_refdemo_catalog_v1_catalog_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Genre) GetName() string {
@@ -323,6 +381,13 @@ func (x *Genre) GetDisplayName() string {
 	return ""
 }
 
+func (x *Genre) GetLocation() *Location {
+	if x != nil {
+		return x.Location
+	}
+	return nil
+}
+
 // A page of a book: nested two deep, so the row it hangs off is a nested
 // resource's, found by its name.
 type Page struct {
@@ -337,7 +402,7 @@ type Page struct {
 
 func (x *Page) Reset() {
 	*x = Page{}
-	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[3]
+	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -349,7 +414,7 @@ func (x *Page) String() string {
 func (*Page) ProtoMessage() {}
 
 func (x *Page) ProtoReflect() protoreflect.Message {
-	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[3]
+	mi := &file_refdemo_catalog_v1_catalog_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -362,7 +427,7 @@ func (x *Page) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Page.ProtoReflect.Descriptor instead.
 func (*Page) Descriptor() ([]byte, []int) {
-	return file_refdemo_catalog_v1_catalog_proto_rawDescGZIP(), []int{3}
+	return file_refdemo_catalog_v1_catalog_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Page) GetName() string {
@@ -396,7 +461,10 @@ const file_refdemo_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x18catalog.example.com/BookR\bfeatured\x12<\n" +
 	"\bbookmark\x18\a \x01(\tB \xe0A\x01\xfaA\x1a\n" +
 	"\x18catalog.example.com/BookR\bbookmark:E\xeaA<\n" +
-	"\x19catalog.example.com/Shelf\x12\x0fshelves/{shelf}*\ashelves2\x05shelf\xca\xf3\x18\x02\x18\x01\"\xfc\x04\n" +
+	"\x19catalog.example.com/Shelf\x12\x0fshelves/{shelf}*\ashelves2\x05shelf\xca\xf3\x18\x02\x18\x01\"0\n" +
+	"\bLocation\x12\x12\n" +
+	"\x04room\x18\x01 \x01(\tR\x04room\x12\x10\n" +
+	"\x03bay\x18\x02 \x01(\x05R\x03bay\"\xfc\x04\n" +
 	"\x04Book\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12\x19\n" +
 	"\x05title\x18\x02 \x01(\tB\x03\xe0A\x02R\x05title\x12\x17\n" +
@@ -418,10 +486,11 @@ const file_refdemo_catalog_v1_catalog_proto_rawDesc = "" +
 	"returns_to\x18\n" +
 	" \x01(\tB!\xe0A\x01\xfaA\x1b\n" +
 	"\x19catalog.example.com/ShelfR\treturnsTo:N\xeaAE\n" +
-	"\x18catalog.example.com/Book\x12\x1cshelves/{shelf}/books/{book}*\x05books2\x04book\xca\xf3\x18\x02\x18\x01\"\x8d\x01\n" +
+	"\x18catalog.example.com/Book\x12\x1cshelves/{shelf}/books/{book}*\x05books2\x04book\xca\xf3\x18\x02\x18\x01\"\xcc\x01\n" +
 	"\x05Genre\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12&\n" +
-	"\fdisplay_name\x18\x02 \x01(\tB\x03\xe0A\x02R\vdisplayName:C\xeaA:\n" +
+	"\fdisplay_name\x18\x02 \x01(\tB\x03\xe0A\x02R\vdisplayName\x12=\n" +
+	"\blocation\x18\x03 \x01(\v2\x1c.refdemo.catalog.v1.LocationB\x03\xe0A\x01R\blocation:C\xeaA:\n" +
 	"\x19catalog.example.com/Genre\x12\x0egenres/{genre}*\x06genres2\x05genre\xca\xf3\x18\x02\x18\x01\"\x90\x01\n" +
 	"\x04Page\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12\x12\n" +
@@ -441,24 +510,26 @@ func file_refdemo_catalog_v1_catalog_proto_rawDescGZIP() []byte {
 	return file_refdemo_catalog_v1_catalog_proto_rawDescData
 }
 
-var file_refdemo_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_refdemo_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_refdemo_catalog_v1_catalog_proto_goTypes = []any{
 	(*Shelf)(nil),                 // 0: refdemo.catalog.v1.Shelf
-	(*Book)(nil),                  // 1: refdemo.catalog.v1.Book
-	(*Genre)(nil),                 // 2: refdemo.catalog.v1.Genre
-	(*Page)(nil),                  // 3: refdemo.catalog.v1.Page
-	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
+	(*Location)(nil),              // 1: refdemo.catalog.v1.Location
+	(*Book)(nil),                  // 2: refdemo.catalog.v1.Book
+	(*Genre)(nil),                 // 3: refdemo.catalog.v1.Genre
+	(*Page)(nil),                  // 4: refdemo.catalog.v1.Page
+	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
 }
 var file_refdemo_catalog_v1_catalog_proto_depIdxs = []int32{
-	4, // 0: refdemo.catalog.v1.Shelf.delete_time:type_name -> google.protobuf.Timestamp
-	4, // 1: refdemo.catalog.v1.Shelf.expire_time:type_name -> google.protobuf.Timestamp
-	4, // 2: refdemo.catalog.v1.Book.delete_time:type_name -> google.protobuf.Timestamp
-	4, // 3: refdemo.catalog.v1.Book.expire_time:type_name -> google.protobuf.Timestamp
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	5, // 0: refdemo.catalog.v1.Shelf.delete_time:type_name -> google.protobuf.Timestamp
+	5, // 1: refdemo.catalog.v1.Shelf.expire_time:type_name -> google.protobuf.Timestamp
+	5, // 2: refdemo.catalog.v1.Book.delete_time:type_name -> google.protobuf.Timestamp
+	5, // 3: refdemo.catalog.v1.Book.expire_time:type_name -> google.protobuf.Timestamp
+	1, // 4: refdemo.catalog.v1.Genre.location:type_name -> refdemo.catalog.v1.Location
+	5, // [5:5] is the sub-list for method output_type
+	5, // [5:5] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_refdemo_catalog_v1_catalog_proto_init() }
@@ -472,7 +543,7 @@ func file_refdemo_catalog_v1_catalog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_refdemo_catalog_v1_catalog_proto_rawDesc), len(file_refdemo_catalog_v1_catalog_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

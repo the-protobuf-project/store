@@ -75,8 +75,12 @@ CREATE TABLE "catalog"."genres" (
     -- The genre's resource name.
     "name"  VARCHAR(255)  NOT NULL  UNIQUE,
     -- The genre as it is shown.
-    "display_name"  VARCHAR(255)  NOT NULL
+    "display_name"  VARCHAR(255)  NOT NULL,
+    -- Foreign key to Location.
+    "location_id"  CHAR(26),
+    CONSTRAINT "fk_genres_location_id" FOREIGN KEY ("location_id") REFERENCES "catalog"."locations"("id") ON DELETE SET NULL
 );
+CREATE INDEX "idx_genres_location_id" ON "catalog"."genres" ("location_id");
 
 -- A page of a book: nested two deep, so the row it hangs off is a nested resource's, found by its name.
 CREATE TABLE "catalog"."pages" (
@@ -95,6 +99,16 @@ CREATE TABLE "catalog"."pages" (
 );
 CREATE INDEX "idx_pages_book_id_id" ON "catalog"."pages" ("book_id", "id");
 CREATE INDEX "idx_pages_shelf_id" ON "catalog"."pages" ("shelf_id");
+
+-- A place in the library.
+CREATE TABLE "catalog"."locations" (
+    -- Unique identifier for the record.
+    "id"  CHAR(26)  NOT NULL  PRIMARY KEY,
+    -- The room.
+    "room"  VARCHAR(255),
+    -- The bay within the room.
+    "bay"  INTEGER
+);
 
 -- Join table for the many-to-many relation Shelf.featured ↔ Book.
 CREATE TABLE "catalog"."shelf_featured" (
@@ -165,12 +179,17 @@ COMMENT ON TABLE "catalog"."genres" IS 'A genre books are classed under: deleted
 COMMENT ON COLUMN "catalog"."genres"."id" IS 'Unique identifier for the record.';
 COMMENT ON COLUMN "catalog"."genres"."name" IS 'The genre''s resource name.';
 COMMENT ON COLUMN "catalog"."genres"."display_name" IS 'The genre as it is shown.';
+COMMENT ON COLUMN "catalog"."genres"."location_id" IS 'Foreign key to Location.';
 COMMENT ON TABLE "catalog"."pages" IS 'A page of a book: nested two deep, so the row it hangs off is a nested resource''s, found by its name.';
 COMMENT ON COLUMN "catalog"."pages"."id" IS 'Unique identifier for the record.';
 COMMENT ON COLUMN "catalog"."pages"."name" IS 'The page''s resource name.';
 COMMENT ON COLUMN "catalog"."pages"."text" IS 'What is printed on it.';
 COMMENT ON COLUMN "catalog"."pages"."shelf_id" IS 'Parent reference to Shelf (from the AIP resource pattern).';
 COMMENT ON COLUMN "catalog"."pages"."book_id" IS 'Parent reference to Book (from the AIP resource pattern).';
+COMMENT ON TABLE "catalog"."locations" IS 'A place in the library.';
+COMMENT ON COLUMN "catalog"."locations"."id" IS 'Unique identifier for the record.';
+COMMENT ON COLUMN "catalog"."locations"."room" IS 'The room.';
+COMMENT ON COLUMN "catalog"."locations"."bay" IS 'The bay within the room.';
 COMMENT ON TABLE "catalog"."shelf_featured" IS 'Join table for the many-to-many relation Shelf.featured ↔ Book.';
 COMMENT ON COLUMN "catalog"."shelf_featured"."id" IS 'Unique identifier for the record.';
 COMMENT ON COLUMN "catalog"."shelf_featured"."shelf_id" IS 'Foreign key to Shelf.';
