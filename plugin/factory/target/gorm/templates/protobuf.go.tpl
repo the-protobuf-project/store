@@ -505,6 +505,70 @@ func jsonToDocs[T any, P interface {
 	}
 	return out
 }
+{{end}}{{if .Needs.Any}}
+// storedAny is a google.protobuf.Any as stored: its two fields, the value's
+// bytes base64-encoded by encoding/json. No type registry is needed either
+// way, so a value of a type this binary does not link still round-trips.
+type storedAny struct {
+	TypeURL string `json:"typeUrl"`
+	Value   []byte `json:"value,omitempty"`
+}
+
+// anyToJSON is an Any field as stored, nil when it is unset.
+func anyToJSON(a *anypb.Any) json.RawMessage {
+	if a == nil {
+		return nil
+	}
+	b, err := json.Marshal(storedAny{TypeURL: a.GetTypeUrl(), Value: a.GetValue()})
+	if err != nil {
+		return nil
+	}
+	return b
+}
+
+// jsonToAny reads a stored Any back, nil for an empty column.
+func jsonToAny(b json.RawMessage) *anypb.Any {
+	if len(b) == 0 || string(b) == "null" {
+		return nil
+	}
+	var s storedAny
+	if err := json.Unmarshal(b, &s); err != nil {
+		return nil
+	}
+	return &anypb.Any{TypeUrl: s.TypeURL, Value: s.Value}
+}
+
+// anysToJSON is a repeated Any field as stored, nil when it is empty.
+func anysToJSON(as []*anypb.Any) json.RawMessage {
+	if len(as) == 0 {
+		return nil
+	}
+	items := make([]storedAny, 0, len(as))
+	for _, a := range as {
+		items = append(items, storedAny{TypeURL: a.GetTypeUrl(), Value: a.GetValue()})
+	}
+	b, err := json.Marshal(items)
+	if err != nil {
+		return nil
+	}
+	return b
+}
+
+// jsonToAnys reads a stored Any array back.
+func jsonToAnys(b json.RawMessage) []*anypb.Any {
+	if len(b) == 0 || string(b) == "null" {
+		return nil
+	}
+	var items []storedAny
+	if err := json.Unmarshal(b, &items); err != nil {
+		return nil
+	}
+	out := make([]*anypb.Any, 0, len(items))
+	for _, s := range items {
+		out = append(out, &anypb.Any{TypeUrl: s.TypeURL, Value: s.Value})
+	}
+	return out
+}
 {{end}}{{if .Needs.JSON}}
 // structToJSON maps a proto struct onto a nullable JSONB value.
 func structToJSON(s *structpb.Struct) json.RawMessage {

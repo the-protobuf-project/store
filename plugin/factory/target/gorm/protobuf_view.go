@@ -161,6 +161,7 @@ type helperNeeds struct {
 	Ref                              bool // a value object's reference <-> the referenced id
 	DT                               bool // google.type.DateTime <-> TIMESTAMPTZ
 	Interval                         bool // google.type.Interval <-> TEXT "start/end"
+	Any                              bool // google.protobuf.Any <-> JSONB, as its type URL and bytes
 	DateVal, TodVal, DurVal, EnumCSV bool
 }
 
@@ -437,6 +438,22 @@ func convertView(idx *pbIndex, db *schema.Database, s *schema.Schema, pkg string
 					} else {
 						cm.FromLines = append(cm.FromLines, mField+" = docToJSON("+getter+")")
 						cm.ToLines = append(cm.ToLines, assignPB("jsonToDoc["+pbType+"]("+mField+")", "nil")...)
+					}
+					continue
+				}
+				if fullNameOf(f) == "google.protobuf.Any" {
+					// An Any (google.rpc.Status.details, say) is stored as its
+					// own two fields, so it round-trips whether or not this
+					// binary knows the type it holds.
+					needs.Any = true
+					imports.add("google.golang.org/protobuf/types/known/anypb")
+					imports.addStd("encoding/json")
+					if f.Desc.IsList() {
+						cm.FromLines = append(cm.FromLines, mField+" = anysToJSON("+getter+")")
+						cm.ToLines = append(cm.ToLines, assignPB("jsonToAnys("+mField+")", "nil")...)
+					} else {
+						cm.FromLines = append(cm.FromLines, mField+" = anyToJSON("+getter+")")
+						cm.ToLines = append(cm.ToLines, assignPB("jsonToAny("+mField+")", "nil")...)
 					}
 					continue
 				}
