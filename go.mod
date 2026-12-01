@@ -27,6 +27,13 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261110000943-09e21b237f2c // indirect
 )
 
+// plugin/entity was a nested module until 4a0752d, and the proxy still serves
+// its old pseudo-version, which provides plugin/entity/pb/entitypbv1 as this
+// module does. v0.1.0 is its tombstone: a release with no packages. Requiring
+// it lifts every consumer past the old pseudo-version, so that import is never
+// ambiguous (#92).
+require github.com/the-protobuf-project/store/plugin/entity v0.1.0
+
 require (
 	github.com/agnivade/levenshtein v1.2.2 // indirect
 	github.com/bufbuild/protocompile v0.14.1 // indirect
