@@ -1,18 +1,47 @@
+# Dependabot: automated dependency updates
+# https://docs.github.com/en/code-security/dependabot
+
 version: 2
 updates:
-  - package-ecosystem: "gomod"
+  - package-ecosystem: 'gomod'
     directories:
-      - "/"
-      - "/examples"
+      - '/'         # root module: plugin + generated stubs
+      - '/examples' # separate module for the example consumers
     schedule:
-      interval: "weekly"
-  - package-ecosystem: "cargo"
+      interval: 'weekly'
+      day: 'monday'
+    open-pull-requests-limit: 5
+    labels:
+      - 'dependencies'
+      - 'go'
+    groups:
+      go-minor-and-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+
+  - package-ecosystem: 'cargo'
     directories:
-      - "/examples/library-rust"
-      - "/examples/sensors"
+      - '/examples/library-rust'
+      - '/examples/sensors'
     schedule:
-      interval: "weekly"
-  - package-ecosystem: "github-actions"
-    directory: "/"
+      interval: 'weekly'
+    labels:
+      - 'dependencies'
+    groups:
+      cargo-minor-and-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
     schedule:
-      interval: "weekly"
+      interval: 'weekly'
+      day: 'monday'
+    open-pull-requests-limit: 5
+    labels:
+      - 'dependencies'
+      - 'ci'
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
