@@ -30,7 +30,7 @@ func TestStrictMode(t *testing.T) {
 	}{
 		{"unresolved_fk", "testdata/strict/unresolved_fk", "ref", "Ghost"},
 		{"bad_index", "testdata/strict/bad_index", "index", "nonexistent_column"},
-		{"lint", "testdata/strict/lint", "lint", "disagrees with package"},
+		{"lint", "testdata/strict/lint", "lint", "is neither package"},
 
 		// A schema written entirely in the pre-split orm.v1 vocabulary. It builds
 		// by default — that is the compatibility promise — and the deprecation is

@@ -1,7 +1,8 @@
 syntax = "proto3";
 
 // Package lintcase.v1 trips both validate-on-generate (P3.2) lint checks:
-// the resource type host disagrees with the package, and the message declares
+// the resource type host is neither the package nor a declared
+// google.api.default_host, and the message declares
 // no IDENTIFIER field. Output is still valid (a surrogate id is synthesized), so
 // these surface as "lint" diagnostics, not build failures — unless strict makes
 // the lint rule an error.
@@ -19,7 +20,8 @@ option (entity.v1.datasource) = {
   schema: "public"
 };
 
-// Gizmo's resource type host (other.v1) disagrees with the package, and it has
+// Gizmo's resource type host (other.v1) is neither the package nor a declared
+// google.api.default_host, and it has
 // no IDENTIFIER field.
 message Gizmo {
   option (google.api.resource) = {
