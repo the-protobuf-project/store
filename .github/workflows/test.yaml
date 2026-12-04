@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout store
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: store
 
@@ -28,25 +28,25 @@ jobs:
       # siblings, matching local development. Drop each checkout (and go.mod's
       # replace) as the corresponding module is published for real.
       - name: Checkout telemetry (for the telemetry-go replace)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: the-protobuf-project/telemetry
           path: telemetry
 
       - name: Checkout runtime-go (for the runtime-go/telemetry replace)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: the-protobuf-project/runtime-go
           path: runtime-go
 
       - name: Checkout protokit (for the protokit replace)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: the-protobuf-project/protokit
           path: protokit
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: store/go.mod
 
@@ -92,9 +92,9 @@ jobs:
           --health-timeout 3s
           --health-retries 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: examples/go.mod
           cache-dependency-path: examples/go.sum
@@ -117,13 +117,13 @@ jobs:
     name: Rust repositories (library example)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: examples/library-rust
 
@@ -148,30 +148,30 @@ jobs:
         goarch: [amd64, arm64]
     steps:
       - name: Checkout store
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: store
 
       - name: Checkout telemetry (for the telemetry-go replace)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: the-protobuf-project/telemetry
           path: telemetry
 
       - name: Checkout runtime-go (for the runtime-go/telemetry replace)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: the-protobuf-project/runtime-go
           path: runtime-go
 
       - name: Checkout protokit (for the protokit replace)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: the-protobuf-project/protokit
           path: protokit
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: store/go.mod
 
