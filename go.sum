@@ -1,3 +1,7 @@
+buf.build/gen/go/the-protobuf-project/store/grpc/go v1.6.2-20261201054222-f763559c418c.1 h1:CGE4pThQhnL+eAq42QUO14fcHkLVgNxNrm9c4fgYlCk=
+buf.build/gen/go/the-protobuf-project/store/grpc/go v1.6.2-20261201054222-f763559c418c.1/go.mod h1:QYWop+OC/lzdhQ/EnlQIeg2CoOoTUggz2q8hE3IXp1o=
+buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-20261201054222-f763559c418c.2 h1:14ZYeDAV2wMwnzRRQYCw/rw5isTfsFrxeexXY4syp1A=
+buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-20261201054222-f763559c418c.2/go.mod h1:xe9t5dWgPicmA902B4v79bZVIXgdh5QIgXxT7mxjfak=
 github.com/agnivade/levenshtein v1.2.2 h1:fI8RgiztYX1Nn5pBHHqQ9EMCCklhrmXqPRIedFmx5M4=
 github.com/agnivade/levenshtein v1.2.2/go.mod h1:QVVI16kDrtSuwcpd0p1+xMC6Z/VfhtCyDIjcwga4/DU=
 github.com/arbovm/levenshtein v0.0.0-20160628152529-48b4e1c0c4d0 h1:jfIu9sQUG6Ig+0+Ap1h4unLjW6YQJpKZVmUzxsD4E/Q=

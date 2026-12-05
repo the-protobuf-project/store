@@ -22,6 +22,8 @@ require (
 )
 
 require (
+	buf.build/gen/go/the-protobuf-project/store/grpc/go v1.6.2-20261201054222-f763559c418c.1 // indirect
+	buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-20261201054222-f763559c418c.2 // indirect
 	github.com/apapsch/go-jsonmerge/v2 v2.0.0 // indirect
 	github.com/aymanbagabas/go-osc52/v2 v2.0.1 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
