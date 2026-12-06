@@ -1623,7 +1623,7 @@ columns the page token needs, instead of the whole row, so a candidate read
 (`ReadMask: []string{"room"}`) does not serialize the range, arrays and JSON
 of every match. No mask still reads every column.
 
-#### Page indexes and the range test
+**Page indexes and the range test.**
 
 Every declared B-tree `fields` index
 (not `unique`) ends in the key column `id`: `{fields: ["organization",
@@ -1650,7 +1650,7 @@ Measured on PostgreSQL 18 with 2,000 resources × 365 days in one
 organization (730k rows), `organization = ? AND day = ? AND free @> 1h`,
 ms per page of 201 (ordered by site, resource) / 1,001 (by key):
 
-| | all free | 98% busy |
+| Plan | all free | 98% busy |
 | --- | --- | --- |
 | before (bare test, `(organization, day)`): bitmap scan + sort | 4.7 / 9.3 | 1.1 / 0.65 |
 | after (coalesce, page indexes): ordered index scan, chosen unaided | 0.31 / 0.87 | 1.1 / 0.6 |
