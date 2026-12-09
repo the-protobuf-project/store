@@ -11,7 +11,7 @@
 //
 // First-party telemetry adapter: the stores' storex.Telemetry and the SQL-level gorm plugin.
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.6-0.20261209110622-d4b335a226fd
+// engine:      protokit v1.4.6
 // runtime:     github.com/the-protobuf-project/telemetry/telemetry-go
 //
 // store — https://github.com/the-protobuf-project/store

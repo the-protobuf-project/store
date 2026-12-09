@@ -15,6 +15,11 @@ import (
 type (
 	ColumnOptions                     = p0.ColumnOptions
 	ColumnOptions_builder             = p0.ColumnOptions_builder
+	EnumOptions                       = p0.EnumOptions
+	EnumOptions_builder               = p0.EnumOptions_builder
+	EnumStorage                       = p0.EnumStorage
+	EnumValueOptions                  = p0.EnumValueOptions
+	EnumValueOptions_builder          = p0.EnumValueOptions_builder
 	IndexMethod                       = p0.IndexMethod
 	JsonKey                           = p0.JsonKey
 	JsonKeyType                       = p0.JsonKeyType
@@ -25,6 +30,9 @@ type (
 	ListReferrersResponse_builder     = p0.ListReferrersResponse_builder
 	NoOverlap                         = p0.NoOverlap
 	NoOverlap_builder                 = p0.NoOverlap_builder
+	OneofOptions                      = p0.OneofOptions
+	OneofOptions_builder              = p0.OneofOptions_builder
+	OneofStorage                      = p0.OneofStorage
 	ProjectionIndex                   = p0.ProjectionIndex
 	ProjectionIndex_builder           = p0.ProjectionIndex_builder
 	ProjectionMaintenance             = p0.ProjectionMaintenance
@@ -33,6 +41,7 @@ type (
 	QueryOptions                      = p0.QueryOptions
 	QueryOptions_builder              = p0.QueryOptions_builder
 	ReferenceOptions                  = p0.ReferenceOptions
+	ReferenceOptions_Constraint       = p0.ReferenceOptions_Constraint
 	ReferenceOptions_OnDelete         = p0.ReferenceOptions_OnDelete
 	ReferenceOptions_builder          = p0.ReferenceOptions_builder
 	ReferencedResourceDeleted         = p0.ReferencedResourceDeleted
@@ -47,6 +56,9 @@ type (
 )
 
 const (
+	EnumStorage_ENUM_STORAGE_NATIVE                               = p0.EnumStorage_ENUM_STORAGE_NATIVE
+	EnumStorage_ENUM_STORAGE_TEXT                                 = p0.EnumStorage_ENUM_STORAGE_TEXT
+	EnumStorage_ENUM_STORAGE_UNSPECIFIED                          = p0.EnumStorage_ENUM_STORAGE_UNSPECIFIED
 	IndexMethod_INDEX_METHOD_BTREE                                = p0.IndexMethod_INDEX_METHOD_BTREE
 	IndexMethod_INDEX_METHOD_GIN                                  = p0.IndexMethod_INDEX_METHOD_GIN
 	IndexMethod_INDEX_METHOD_GIST                                 = p0.IndexMethod_INDEX_METHOD_GIST
@@ -58,9 +70,15 @@ const (
 	JsonKeyType_JSON_KEY_TYPE_STRING                              = p0.JsonKeyType_JSON_KEY_TYPE_STRING
 	JsonKeyType_JSON_KEY_TYPE_TIMESTAMP                           = p0.JsonKeyType_JSON_KEY_TYPE_TIMESTAMP
 	JsonKeyType_JSON_KEY_TYPE_UNSPECIFIED                         = p0.JsonKeyType_JSON_KEY_TYPE_UNSPECIFIED
+	OneofStorage_ONEOF_STORAGE_COLUMNS                            = p0.OneofStorage_ONEOF_STORAGE_COLUMNS
+	OneofStorage_ONEOF_STORAGE_DISCRIMINATED                      = p0.OneofStorage_ONEOF_STORAGE_DISCRIMINATED
+	OneofStorage_ONEOF_STORAGE_UNSPECIFIED                        = p0.OneofStorage_ONEOF_STORAGE_UNSPECIFIED
 	ProjectionMaintenance_PROJECTION_MAINTENANCE_MANUAL           = p0.ProjectionMaintenance_PROJECTION_MAINTENANCE_MANUAL
 	ProjectionMaintenance_PROJECTION_MAINTENANCE_SAME_TRANSACTION = p0.ProjectionMaintenance_PROJECTION_MAINTENANCE_SAME_TRANSACTION
 	ProjectionMaintenance_PROJECTION_MAINTENANCE_UNSPECIFIED      = p0.ProjectionMaintenance_PROJECTION_MAINTENANCE_UNSPECIFIED
+	ReferenceOptions_CONSTRAINT_FOREIGN_KEY                       = p0.ReferenceOptions_CONSTRAINT_FOREIGN_KEY
+	ReferenceOptions_CONSTRAINT_NONE                              = p0.ReferenceOptions_CONSTRAINT_NONE
+	ReferenceOptions_CONSTRAINT_UNSPECIFIED                       = p0.ReferenceOptions_CONSTRAINT_UNSPECIFIED
 	ReferenceOptions_ON_DELETE_ALLOW                              = p0.ReferenceOptions_ON_DELETE_ALLOW
 	ReferenceOptions_ON_DELETE_NOTIFY                             = p0.ReferenceOptions_ON_DELETE_NOTIFY
 	ReferenceOptions_ON_DELETE_RESTRICT                           = p0.ReferenceOptions_ON_DELETE_RESTRICT
@@ -75,12 +93,19 @@ const (
 
 var (
 	E_Column                              = p0.E_Column
+	E_Enum                                = p0.E_Enum
+	E_EnumValue                           = p0.E_EnumValue
+	E_Oneof                               = p0.E_Oneof
 	E_Projection                          = p0.E_Projection
 	E_Query                               = p0.E_Query
 	E_Reference                           = p0.E_Reference
 	E_Table                               = p0.E_Table
+	EnumStorage_name                      = p0.EnumStorage_name
+	EnumStorage_value                     = p0.EnumStorage_value
 	File_store_v1_annotations_proto       = p0.File_store_v1_annotations_proto
 	File_store_v1_column_proto            = p0.File_store_v1_column_proto
+	File_store_v1_enum_proto              = p0.File_store_v1_enum_proto
+	File_store_v1_oneof_proto             = p0.File_store_v1_oneof_proto
 	File_store_v1_projection_proto        = p0.File_store_v1_projection_proto
 	File_store_v1_query_proto             = p0.File_store_v1_query_proto
 	File_store_v1_reference_proto         = p0.File_store_v1_reference_proto
@@ -90,8 +115,12 @@ var (
 	IndexMethod_value                     = p0.IndexMethod_value
 	JsonKeyType_name                      = p0.JsonKeyType_name
 	JsonKeyType_value                     = p0.JsonKeyType_value
+	OneofStorage_name                     = p0.OneofStorage_name
+	OneofStorage_value                    = p0.OneofStorage_value
 	ProjectionMaintenance_name            = p0.ProjectionMaintenance_name
 	ProjectionMaintenance_value           = p0.ProjectionMaintenance_value
+	ReferenceOptions_Constraint_name      = p0.ReferenceOptions_Constraint_name
+	ReferenceOptions_Constraint_value     = p0.ReferenceOptions_Constraint_value
 	ReferenceOptions_OnDelete_name        = p0.ReferenceOptions_OnDelete_name
 	ReferenceOptions_OnDelete_value       = p0.ReferenceOptions_OnDelete_value
 	ReferentialAction_name                = p0.ReferentialAction_name

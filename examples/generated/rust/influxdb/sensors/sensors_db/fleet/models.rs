@@ -12,7 +12,7 @@
 //
 // Models of the fleet schema.
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.6-0.20261209110622-d4b335a226fd
+// engine:      protokit v1.4.6
 // runtime:     tpp-database
 //
 // store — https://github.com/the-protobuf-project/store

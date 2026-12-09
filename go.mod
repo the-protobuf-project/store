@@ -3,9 +3,9 @@ module github.com/the-protobuf-project/store
 go 1.26.4
 
 require (
-	buf.build/gen/go/the-protobuf-project/store/grpc/go v1.6.2-20261201054222-f763559c418c.1
-	buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-20261201054222-f763559c418c.2
-	github.com/the-protobuf-project/protokit v1.4.6-0.20261209110622-d4b335a226fd
+	buf.build/gen/go/the-protobuf-project/store/grpc/go v1.6.2-00000000000000-892be01e8d45.1
+	buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-00000000000000-892be01e8d45.2
+	github.com/the-protobuf-project/protokit v1.4.6
 	google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12
