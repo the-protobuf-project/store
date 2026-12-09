@@ -9,7 +9,7 @@
 //
 // GORM adapters composing the generated models, stores, converters, and filterx specs.
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.5-0.20261209052414-d81cedebe8e0
+// engine:      protokit v1.4.5
 //
 // store — https://github.com/the-protobuf-project/store
 
