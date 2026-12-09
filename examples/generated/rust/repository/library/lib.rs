@@ -8,7 +8,7 @@
 //
 // The crate root: one module per proto package.
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.3
+// engine:      protokit v1.4.5
 // runtime:     tpp-database
 //
 // store — https://github.com/the-protobuf-project/store

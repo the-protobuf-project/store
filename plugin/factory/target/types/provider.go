@@ -20,9 +20,19 @@ const (
 	// EVM marks a datasource whose backend is an EVM chain rather than a SQL
 	// database; the relational targets reject it.
 	EVM Provider = "evm"
+
+	// The record backends of runtime-rs's tpp-database (and runtime-go's
+	// database) beyond Postgres and MongoDB. The Rust repository target
+	// renders all of them; the sql, gorm and prisma targets refuse them.
+	MySQL      Provider = "mysql"
+	SQLite     Provider = "sqlite"
+	D1         Provider = "d1"
+	Redis      Provider = "redis"
+	TauriStore Provider = "tauri_store"
 )
 
-// ParseProvider normalizes a datasource provider string. Empty means Postgres.
+// ParseProvider normalizes a datasource provider string, as protokit does.
+// Empty means Postgres.
 func ParseProvider(s string) (Provider, error) {
 	switch s {
 	case "", "postgres", "postgresql":
@@ -31,8 +41,18 @@ func ParseProvider(s string) (Provider, error) {
 		return MongoDB, nil
 	case "evm", "ethereum":
 		return EVM, nil
+	case "mysql", "mariadb":
+		return MySQL, nil
+	case "sqlite", "sqlite3":
+		return SQLite, nil
+	case "d1":
+		return D1, nil
+	case "redis":
+		return Redis, nil
+	case "tauri_store", "tauri-store":
+		return TauriStore, nil
 	default:
-		return "", fmt.Errorf("unknown datasource provider %q (want postgres, mongodb, or evm)", s)
+		return "", fmt.Errorf("unknown datasource provider %q (want postgres, mysql, sqlite, d1, mongodb, redis, tauri_store, or evm)", s)
 	}
 }
 

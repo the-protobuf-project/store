@@ -62,6 +62,12 @@ const (
 	defaultRustCrate       = "generated"
 	defaultRustProtoModule = "crate::pb"
 
+	// rustReflectionFile is the build-script helper written beside lib.rs: it
+	// compiles the prost messages the repositories name, deriving
+	// prost_reflect::ReflectMessage. Not build.rs, which Cargo would run as the
+	// generated crate's own build script.
+	rustReflectionFile = "reflection.rs"
+
 	// rustfmt's defaults the renderer mirrors: max_width, and the
 	// fn_call_width / array_width a call's arguments or a vec!'s items must
 	// fit in to stay on one line.
@@ -74,7 +80,7 @@ var (
 	rustModulePath = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*$`)
 )
 
-// rustTreeView is the template data of Cargo.toml and lib.rs.
+// rustTreeView is the template data of Cargo.toml, lib.rs and reflection.rs.
 type rustTreeView struct {
 	Header       string
 	TOMLHeader   string
@@ -84,8 +90,10 @@ type rustTreeView struct {
 	RuntimeCrate string
 	RuntimeGit   string
 	RuntimeRef   string
+	Vis          string // "pub" or "pub(crate)": the visibility opt
 	Mods         []string
 	Packages     []string
+	PackageList  string // Packages as a rendered &[...] slice, for reflection.rs
 }
 
 // rustModView is one module file: an intermediate one holding only child
@@ -93,12 +101,14 @@ type rustTreeView struct {
 type rustModView struct {
 	Header string
 	Doc    string
+	Vis    string
 	Mods   []string
 	Pkg    *rustPackageView
 }
 
 // rustPackageView is one proto package's repositories.
 type rustPackageView struct {
+	Vis       string // "pub" or "pub(crate)"
 	Package   string // proto package, "org.v1"
 	ProtoPath string // its prost module, "crate::pb::org::v1"
 	Imports   []string
@@ -166,7 +176,7 @@ func (g *Generator) generateRust(p *protogen.Plugin, ir *protokit.IR) error {
 	}
 	fx := facets.New(ir)
 	pb := newPbIndex(p)
-	crate, protoModule := defaultRustCrate, defaultRustProtoModule
+	crate, protoModule, visibility := defaultRustCrate, defaultRustProtoModule, ""
 	for _, db := range dbs {
 		if c := db.Opt("rust_crate"); c != "" {
 			crate = c
@@ -174,6 +184,13 @@ func (g *Generator) generateRust(p *protogen.Plugin, ir *protokit.IR) error {
 		if m := db.Opt("rust_proto_module"); m != "" {
 			protoModule = m
 		}
+		if v := db.Opt("rust_visibility"); v != "" {
+			visibility = v
+		}
+	}
+	vis, err := rustVisibility(visibility)
+	if err != nil {
+		return err
 	}
 	if !rustCrateName.MatchString(crate) {
 		return fmt.Errorf("repository: crate %q is not a valid Cargo package name (a letter, then letters, digits, - and _)", crate)
@@ -188,7 +205,10 @@ func (g *Generator) generateRust(p *protogen.Plugin, ir *protokit.IR) error {
 	databases := map[string][]string{}
 	search := map[*schema.Table][]string{}
 	for _, db := range dbs {
-		resources, err := planResources(pb, db)
+		// A resource keyed by its name alone (no surrogate id) has a Rust
+		// repository too, except on an evm datasource, whose resources keep
+		// their name as the key by default and were never rendered here.
+		resources, err := planResourcesKeyed(pb, db, types.Provider(db.Provider) != types.EVM)
 		if err != nil {
 			return err
 		}
@@ -224,6 +244,7 @@ func (g *Generator) generateRust(p *protogen.Plugin, ir *protokit.IR) error {
 		if err != nil {
 			return err
 		}
+		view.Vis = vis
 		n := root
 		for _, part := range strings.Split(pkg, ".") {
 			n = n.child(rustIdent(naming.SnakeCase(part)))
@@ -246,9 +267,15 @@ func (g *Generator) generateRust(p *protogen.Plugin, ir *protokit.IR) error {
 		RuntimeCrate: rustRuntimeCrate,
 		RuntimeGit:   rustRuntimeGit,
 		RuntimeRef:   rustRuntimeBranch,
+		Vis:          vis,
 		Mods:         root.mods(),
 		Packages:     pkgNames,
 	}
+	var quoted []string
+	for _, pkg := range pkgNames {
+		quoted = append(quoted, quoteRust(pkg))
+	}
+	tv.PackageList = rustSlice("const PACKAGES: &[&str] = ", quoted, ";")
 	tv.TOMLHeader = banner("#", header.Info{}, "The crate of every generated Rust repository.")
 	if err := renderRust(p, "Cargo.toml", "Cargo.toml.tpl", tv); err != nil {
 		return err
@@ -257,13 +284,17 @@ func (g *Generator) generateRust(p *protogen.Plugin, ir *protokit.IR) error {
 	if err := renderRust(p, "lib.rs", "lib.rs.tpl", tv); err != nil {
 		return err
 	}
+	tv.Header = banner("//", header.Info{}, "Build-script support: compiles the prost messages the repositories name.")
+	if err := renderRust(p, rustReflectionFile, "reflection.rs.tpl", tv); err != nil {
+		return err
+	}
 
 	var walk func(n *rustNode, path []string) error
 	walk = func(n *rustNode, path []string) error {
 		for _, name := range n.mods() {
 			c := n.children[name]
 			sub := append(append([]string(nil), path...), name)
-			mv := rustModView{Mods: c.mods(), Pkg: c.pkg}
+			mv := rustModView{Vis: vis, Mods: c.mods(), Pkg: c.pkg}
 			if c.pkg != nil && c.pkg.Cache {
 				if c.children["cache"] != nil {
 					return fmt.Errorf("repository: lang=rust: %s's cache module (protoc-gen-cache's cache.rs) conflicts with its proto package %s.cache",
@@ -835,6 +866,37 @@ func rustIdent(s string) string {
 		return "r#" + s
 	}
 	return s
+}
+
+// rustVisibility maps the visibility opt onto the Rust visibility of the
+// generated items: pub by default, pub(crate) for "crate", so a tree mounted
+// as a private module passes rustc's unreachable_pub.
+func rustVisibility(opt string) (string, error) {
+	switch opt {
+	case "", "pub":
+		return "pub", nil
+	case "crate":
+		return "pub(crate)", nil
+	}
+	return "", fmt.Errorf("repository: visibility %q is not pub or crate", opt)
+}
+
+// rustSlice renders prefix+&[items]+suffix at column 0 as rustfmt does: on one
+// line when the items fit array_width and the line max_width, else one item
+// per line.
+func rustSlice(prefix string, items []string, suffix string) string {
+	inline := strings.Join(items, ", ")
+	line := prefix + "&[" + inline + "]" + suffix
+	if len(inline) <= rustListWidth && len(line) <= rustMaxWidth {
+		return line
+	}
+	var b strings.Builder
+	b.WriteString(prefix + "&[\n")
+	for _, it := range items {
+		b.WriteString("    " + it + ",\n")
+	}
+	b.WriteString("]" + suffix)
+	return b.String()
 }
 
 // quoteRust is a Rust string literal.

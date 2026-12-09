@@ -32,6 +32,26 @@ func TestRelationalTargetsRejectMongo(t *testing.T) {
 	}
 }
 
+// TestRelationalTargetsRejectRecordProviders verifies the sql, gorm and prisma
+// targets refuse a provider they cannot render, naming it, now that a
+// datasource may name any provider the runtimes support (here tauri_store,
+// which only the Rust repository target renders).
+func TestRelationalTargetsRejectRecordProviders(t *testing.T) {
+	dir := filepath.Join("testdata", "cases", "rust_tauri_store")
+	req := golden.BuildRequest(t, dir)
+
+	for _, target := range []string{"gorm", "sql", "prisma"} {
+		p, err := protogen.Options{}.New(req)
+		if err != nil {
+			t.Fatalf("protogen: %v", err)
+		}
+		err = protokit.RunPlugin(p, protokit.Options{Target: target}, ormCasePlugin(dir))
+		if err == nil || !strings.Contains(err.Error(), "tauri_store") {
+			t.Errorf("%s on tauri_store provider: want provider error, got %v", target, err)
+		}
+	}
+}
+
 // TestUnknownTarget verifies the registry rejects unknown and missing targets.
 func TestUnknownTarget(t *testing.T) {
 	req := golden.BuildRequest(t, filepath.Join("testdata", "cases", "wkt"))

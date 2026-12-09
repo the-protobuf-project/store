@@ -75,7 +75,8 @@ func ormCasePlugin(dir string) protokit.Plugin {
 		WithGraphQLRootFieldPrefix(optFile(dir, "graphql_root_field_prefix")).
 		WithSearchModules(optFile(dir, "repository_module")).
 		WithRustCrate(optFile(dir, "crate")).
-		WithRustProtoModule(optFile(dir, "rust_proto_module"))
+		WithRustProtoModule(optFile(dir, "rust_proto_module")).
+		WithRustVisibility(optFile(dir, "visibility"))
 	pl := wire.Plugin(backend.Readers(reader), backend.NewLayout(cfg))
 	// A "lang" marker binds each target that emits more than one language to
 	// the one named, as the binary's lang opt does: the case's goldens under

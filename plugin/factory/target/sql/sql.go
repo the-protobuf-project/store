@@ -54,7 +54,7 @@ func (g *Generator) GenerateIR(p *protogen.Plugin, ir *protokit.IR) error {
 	}
 	for _, db := range ir.Databases {
 		if types.Provider(db.Provider) != types.Postgres {
-			return fmt.Errorf("sql: database %q uses provider %q — the sql target only supports postgres", db.Name, db.Provider)
+			return fmt.Errorf("sql: database %q uses provider %q — the sql target only supports postgres (the Rust repository target, lang=rust, renders every runtime-rs provider)", db.Name, db.Provider)
 		}
 		for _, s := range db.Schemas {
 			path := fmt.Sprintf("%s/%s.postgres.sql", db.Name, s.Name)

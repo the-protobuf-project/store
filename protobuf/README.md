@@ -110,7 +110,7 @@ same `database` merge into one schema tree.
 | `database` | Database name. Defaults to the last proto package segment. |
 | `schema` | Override the schema namespace for every table in the file. |
 | `url` | Connection URL, documented in generated config/DDL. |
-| `provider` | `postgres` (default) or `mongodb`. |
+| `provider` | `postgres` (default), `mysql`, `sqlite`, `d1`, `mongodb`, `redis`, `tauri_store` or `evm`: the backends runtime-rs's `tpp-database` provides. Each target refuses a provider it cannot render. |
 
 ### `(entity.v1.table)` — message level
 

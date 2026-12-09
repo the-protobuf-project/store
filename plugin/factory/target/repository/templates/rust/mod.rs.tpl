@@ -4,5 +4,5 @@
 //! {{.Doc}}
 {{- end}}
 {{if .Mods}}
-{{range .Mods}}pub mod {{.}};
+{{range .Mods}}{{$.Vis}} mod {{.}};
 {{end}}{{end -}}

@@ -154,6 +154,9 @@ func main() {
 	rustProtoModule := flags.String("rust_proto_module", "",
 		"repository target, lang=rust: the Rust module holding the prost messages, as "+
 			"protoc-gen-service's Rust target names it (default \"crate::pb\")")
+	rustVisibility := flags.String("visibility", "",
+		"repository target, lang=rust: the visibility of the generated items, \"pub\" (the default) or "+
+			"\"crate\" for pub(crate), so a module mounted privately passes rustc's unreachable_pub")
 	references := flags.String("references", "",
 		"comma-separated descriptor images (binary FileDescriptorSets, e.g. from "+
 			"`buf build <module> -o x.binpb`) read only to discover the targets of "+
@@ -206,7 +209,8 @@ func main() {
 			WithGraphQLRootFieldPrefix(*graphqlRootFieldPrefix).
 			WithSearchModules(*repositoryModule).
 			WithRustCrate(*rustCrate).
-			WithRustProtoModule(*rustProtoModule)
+			WithRustProtoModule(*rustProtoModule).
+			WithRustVisibility(*rustVisibility)
 		reg := wire.Registry(
 			protokit.Options{Target: *target, Strict: *strict, Version: v, References: referenceImages(cfg, *references)},
 			backend.Readers(reader),

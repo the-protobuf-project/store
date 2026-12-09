@@ -18,7 +18,9 @@ import (
 
 	"github.com/the-protobuf-project/protokit"
 	"github.com/the-protobuf-project/protokit/golden"
+	"github.com/the-protobuf-project/store/plugin/factory/source/proto/backend"
 	"github.com/the-protobuf-project/store/plugin/factory/target/repository"
+	"github.com/the-protobuf-project/store/plugin/factory/wire"
 )
 
 // TestRustRepositoryRefusesChildStorage pins that a resource whose storage
@@ -42,6 +44,33 @@ func TestRustRepositoryRefusesChildStorage(t *testing.T) {
 				t.Errorf("want an error mentioning %q, got %v", c.mentions, err)
 			}
 		})
+	}
+}
+
+// TestRustRepositoryVisibility pins the visibility opt: "crate" renders every
+// generated item pub(crate) (the rust_tauri_store golden), and a value other
+// than pub or crate fails generation rather than rendering the default.
+func TestRustRepositoryVisibility(t *testing.T) {
+	dir := filepath.Join("testdata", "cases", "rust_tauri_store")
+	out := filepath.Join(dir, "golden", "repository")
+	for _, f := range []string{"lib.rs", "reflection.rs", filepath.Join("cache", "mod.rs"), filepath.Join("cache", "v1", "mod.rs")} {
+		for _, line := range strings.Split(readFile(t, filepath.Join(out, f)), "\n") {
+			if strings.HasPrefix(strings.TrimSpace(line), "pub ") {
+				t.Errorf("%s: %q is pub under visibility=crate", f, line)
+			}
+		}
+	}
+
+	p, err := protogen.Options{}.New(golden.BuildRequest(t, dir))
+	if err != nil {
+		t.Fatalf("protogen: %v", err)
+	}
+	reader := backend.New(nil, "", false, false, false, false).WithRustVisibility("private")
+	pl := wire.Plugin(backend.Readers(reader), nil)
+	pl.Registry["repository"] = &repository.Generator{Lang: "rust"}
+	err = protokit.RunPlugin(p, protokit.Options{Target: "repository"}, pl)
+	if err == nil || !strings.Contains(err.Error(), `visibility "private" is not pub or crate`) {
+		t.Errorf("visibility=private: want an error naming it, got %v", err)
 	}
 }
 
@@ -79,15 +108,19 @@ func TestRustRepositoryGoldensAreRustfmtClean(t *testing.T) {
 		mods, _ := filepath.Glob(filepath.Join(dir, "*", "*", "mod.rs"))
 		for _, mod := range mods {
 			b, _ := os.ReadFile(mod)
-			if strings.Contains(string(b), "\npub mod cache;\n") {
+			if strings.Contains(string(b), "\npub mod cache;\n") || strings.Contains(string(b), "\npub(crate) mod cache;\n") {
 				if err := os.WriteFile(filepath.Join(filepath.Dir(mod), "cache.rs"), []byte("//! protoc-gen-cache's.\n"), 0o644); err != nil {
 					t.Fatal(err)
 				}
 			}
 		}
-		out, err := exec.Command(rustfmt, "--check", "--edition", "2024", filepath.Join(dir, "lib.rs")).CombinedOutput()
-		if err != nil {
-			t.Errorf("%s is not rustfmt-clean:\n%s", filepath.Dir(lib), out)
+		// reflection.rs is no module of the crate (a build script includes
+		// it), so rustfmt checks it on its own.
+		for _, root := range []string{"lib.rs", "reflection.rs"} {
+			out, err := exec.Command(rustfmt, "--check", "--edition", "2024", filepath.Join(dir, root)).CombinedOutput()
+			if err != nil {
+				t.Errorf("%s/%s is not rustfmt-clean:\n%s", filepath.Dir(lib), root, out)
+			}
 		}
 	}
 }

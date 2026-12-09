@@ -62,7 +62,7 @@ func (g *Generator) GenerateIR(p *protogen.Plugin, ir *protokit.IR) error {
 	var pbIdx *pbIndex        // built lazily: only the converters emitter needs it
 	for _, db := range dbs {
 		if types.Provider(db.Provider) != types.Postgres {
-			return fmt.Errorf("gorm: database %q uses provider %q — the gorm target only supports postgres", db.Name, db.Provider)
+			return fmt.Errorf("gorm: database %q uses provider %q — the gorm target only supports postgres (the Rust repository target, lang=rust, renders every runtime-rs provider)", db.Name, db.Provider)
 		}
 		if dbTelemetry(db) && dbGoModule(db) == "" {
 			return fmt.Errorf("gorm: database %q has the telemetry opt set but no go_module opt; "+

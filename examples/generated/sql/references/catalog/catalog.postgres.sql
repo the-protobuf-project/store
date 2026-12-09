@@ -8,7 +8,7 @@
 -- schema:   catalog
 --
 -- annotations: entity.v1 dev, store.v1 dev
--- engine:      protokit v1.4.3
+-- engine:      protokit v1.4.5
 --
 -- store — https://github.com/the-protobuf-project/store
 

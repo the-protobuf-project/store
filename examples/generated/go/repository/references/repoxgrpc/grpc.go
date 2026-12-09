@@ -8,7 +8,7 @@
 //
 // gRPC binding of the reference contract, over runtime-go's database/repox.
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.3
+// engine:      protokit v1.4.5
 //
 // store — https://github.com/the-protobuf-project/store
 

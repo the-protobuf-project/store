@@ -143,3 +143,27 @@ func TestKeepEponymousTables(t *testing.T) {
 		t.Error("keep_eponymous_tables: true is ignored")
 	}
 }
+
+// TestLayoutNameKeyed pins name_keyed: a matching message is keyed by its
+// resource name (IDNone), any other left to the annotations and the
+// datasource's default, and a nil config has no opinion.
+func TestLayoutNameKeyed(t *testing.T) {
+	cfg := &LayoutConfig{NameKeyed: []NameKeyedRule{{Match: "cache.**"}, {Match: "app.v1.Session"}}}
+	ir, ok := Layout(cfg).(schema.IDStrategyResolver)
+	if !ok {
+		t.Fatal("the layout is not a schema.IDStrategyResolver")
+	}
+	for name, want := range map[string]schema.IDStrategy{
+		"cache.v1.Snapshot": schema.IDNone,
+		"app.v1.Session":    schema.IDNone,
+		"app.v1.User":       schema.IDUnspecified,
+		"cached.v1.Thing":   schema.IDUnspecified,
+	} {
+		if got := ir.IDStrategy(name); got != want {
+			t.Errorf("IDStrategy(%q) = %v, want %v", name, got, want)
+		}
+	}
+	if got := Layout(nil).(schema.IDStrategyResolver).IDStrategy("cache.v1.Snapshot"); got != schema.IDUnspecified {
+		t.Errorf("nil config: IDStrategy = %v, want IDUnspecified", got)
+	}
+}
