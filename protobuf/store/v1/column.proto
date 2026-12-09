@@ -57,6 +57,19 @@ message ColumnOptions {
   // on_update sets the FK ON UPDATE referential action for a field carrying
   // google.api.resource_reference. Ignored on non-reference fields.
   ReferentialAction on_update = 9;
+
+  // nullable decides NULL / NOT NULL apart from google.api.field_behavior.
+  // Unset, a column is NOT NULL exactly when the field is REQUIRED or
+  // IDENTIFIER. false makes it NOT NULL without REQUIRED, so a server-set field
+  // (create_time, a column with a server default) can be OUTPUT_ONLY or
+  // OPTIONAL as AIP-203 asks, and still be NOT NULL in the database. true
+  // makes a REQUIRED field's column nullable. A primary key is always NOT NULL.
+  //
+  //	google.protobuf.Timestamp create_time = 5 [
+  //	  (google.api.field_behavior) = OUTPUT_ONLY,
+  //	  (store.v1.column) = {nullable: false}
+  //	];
+  optional bool nullable = 10;
 }
 
 // ReferentialAction is the ON DELETE / ON UPDATE behavior of a foreign key

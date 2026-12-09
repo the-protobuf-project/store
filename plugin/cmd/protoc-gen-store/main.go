@@ -168,6 +168,14 @@ func main() {
 			"Prisma and TypeScript, \"--\" for SQL). Unset stamps no copyright, since generated "+
 			"code belongs to whoever ran the generator")
 
+	requiredEnumDefault := flags.Bool("required_enum_default", true,
+		"false gives no REQUIRED enum column a database default; by default one defaults to its "+
+			"first value after *_UNSPECIFIED, so an insert that leaves it out gets that value. "+
+			"(store.v1.enum).no_default does the same for one enum")
+	indexNames := flags.String("index_names", "",
+		"prisma target only: \"declared\" names each index and unique constraint declared with a name "+
+			"((entity.v1.table).indexes[].index) by that name (map:); empty keeps Prisma's default names")
+
 	prismaVersion := flags.String("prisma_version", prisma.DefaultVersion,
 		"prisma target only: the Prisma release the generated package.json pins, exactly, "+
 			"for both prisma and @prisma/client (e.g. 7.10.1)")
@@ -210,7 +218,12 @@ func main() {
 			WithSearchModules(*repositoryModule).
 			WithRustCrate(*rustCrate).
 			WithRustProtoModule(*rustProtoModule).
-			WithRustVisibility(*rustVisibility)
+			WithRustVisibility(*rustVisibility).
+			WithRequiredEnumDefault(*requiredEnumDefault).
+			WithIndexNames(*indexNames)
+		if *indexNames != "" && *indexNames != "declared" {
+			return fmt.Errorf("index_names=%q: want \"declared\" or empty", *indexNames)
+		}
 		reg := wire.Registry(
 			protokit.Options{Target: *target, Strict: *strict, Version: v, References: referenceImages(cfg, *references)},
 			backend.Readers(reader),

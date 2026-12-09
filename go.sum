@@ -1,7 +1,7 @@
-buf.build/gen/go/the-protobuf-project/store/grpc/go v1.6.2-20261201054222-f763559c418c.1 h1:CGE4pThQhnL+eAq42QUO14fcHkLVgNxNrm9c4fgYlCk=
-buf.build/gen/go/the-protobuf-project/store/grpc/go v1.6.2-20261201054222-f763559c418c.1/go.mod h1:QYWop+OC/lzdhQ/EnlQIeg2CoOoTUggz2q8hE3IXp1o=
-buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-20261201054222-f763559c418c.2 h1:14ZYeDAV2wMwnzRRQYCw/rw5isTfsFrxeexXY4syp1A=
-buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-20261201054222-f763559c418c.2/go.mod h1:xe9t5dWgPicmA902B4v79bZVIXgdh5QIgXxT7mxjfak=
+buf.build/gen/go/the-protobuf-project/store/grpc/go v1.6.2-00000000000000-892be01e8d45.1 h1:pNvA/agfG5a7lxSAPFA2xN23/g6ShdSaHqu6oaYj40o=
+buf.build/gen/go/the-protobuf-project/store/grpc/go v1.6.2-00000000000000-892be01e8d45.1/go.mod h1:ajwil59N3V/V+wYVUyz+U2ATb+en2d/UoNiEQ6MSyEQ=
+buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-00000000000000-892be01e8d45.2 h1:8DPNQ/1Ei9tcZaA+ZNP7aLDZbx4uwN+FFQqtK/r68es=
+buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-00000000000000-892be01e8d45.2/go.mod h1:xe9t5dWgPicmA902B4v79bZVIXgdh5QIgXxT7mxjfak=
 github.com/agnivade/levenshtein v1.2.2 h1:fI8RgiztYX1Nn5pBHHqQ9EMCCklhrmXqPRIedFmx5M4=
 github.com/agnivade/levenshtein v1.2.2/go.mod h1:QVVI16kDrtSuwcpd0p1+xMC6Z/VfhtCyDIjcwga4/DU=
 github.com/arbovm/levenshtein v0.0.0-20160628152529-48b4e1c0c4d0 h1:jfIu9sQUG6Ig+0+Ap1h4unLjW6YQJpKZVmUzxsD4E/Q=
@@ -44,8 +44,8 @@ github.com/stretchr/testify v1.3.0/go.mod h1:M5WIy9Dh21IEIfnGCwXGc5bZfKNJtfHm1UV
 github.com/stretchr/testify v1.7.0/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/h/Wwjteg=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
-github.com/the-protobuf-project/protokit v1.4.5 h1:sWsX1ojQQ4OCFDGGTvJwpjtobI+lLr/swI66BYE7BX4=
-github.com/the-protobuf-project/protokit v1.4.5/go.mod h1:sHgcO7Z4/Lb0YLhr2jBqEdWKmc9+tbIwHNOdt37IfYM=
+github.com/the-protobuf-project/protokit v1.4.6 h1:NdjzmzTAVPw/tGzJvID/VABSfRWFip7kSuFYRF8mo7M=
+github.com/the-protobuf-project/protokit v1.4.6/go.mod h1:sHgcO7Z4/Lb0YLhr2jBqEdWKmc9+tbIwHNOdt37IfYM=
 github.com/the-protobuf-project/store/plugin/entity v0.1.0 h1:C+670n1MqBnclm9DdunLJAQRAhR0JrwpGZjC8JqVjeU=
 github.com/the-protobuf-project/store/plugin/entity v0.1.0/go.mod h1:VvbcKYYVGzG198KNojbBgssDY0OY+fReYA3g59ZLb0o=
 github.com/the-protobuf-project/telemetry/telemetry-go v1.4.0 h1:Gqz9wggf9xZpDNt6ALrROgHa1XoUvDMHf3k4ymv/7Hc=

@@ -11,8 +11,12 @@ import (
 	"strconv"
 	"strings"
 
+	"google.golang.org/genproto/googleapis/api/annotations"
+	"google.golang.org/protobuf/proto"
+
 	"github.com/the-protobuf-project/protokit/naming"
 	"github.com/the-protobuf-project/protokit/schema"
+	"github.com/the-protobuf-project/store/internal/optwire"
 	"github.com/the-protobuf-project/store/plugin/factory/target/searchindex"
 	"github.com/the-protobuf-project/store/plugin/factory/target/types"
 )
@@ -72,7 +76,7 @@ func structTag(col *schema.Column, extra []string, telemetryTag string, typeOf t
 		gormParts = append(gormParts, "autoUpdateTime")
 	case col.Generated == "uuid":
 		gormParts = append(gormParts, "default:gen_random_uuid()")
-	case col.Enum != nil && col.Default != "":
+	case col.Enum != nil && col.Default != "" && (!col.Enum.Text || types.IsStoredValue(col.Enum, col.Default)):
 		gormParts = append(gormParts, "default:'"+col.Default+"'") // enum label literal
 	case col.Default != "":
 		gormParts = append(gormParts, "default:"+col.Default)
@@ -93,7 +97,7 @@ func structTag(col *schema.Column, extra []string, telemetryTag string, typeOf t
 
 	// Required validation for non-PK NOT NULL fields the application supplies —
 	// DB-managed columns (generated ids, timestamps) are excluded.
-	if col.NotNull && !col.PrimaryKey && !col.AutoCreate && !col.AutoUpdate && col.Generated == "" {
+	if col.NotNull && !col.PrimaryKey && !col.AutoCreate && !col.AutoUpdate && col.Generated == "" && !notNullByStorage(col) {
 		tag += ` validate:"required"`
 	}
 	if telemetryTag != "" {
@@ -241,4 +245,27 @@ func referencesTag(t *schema.Table, colName string, target *schema.Table) string
 		}
 	}
 	return ""
+}
+
+// notNullByStorage reports whether col is NOT NULL because of
+// (store.v1.column).nullable = false on a field that is neither REQUIRED nor
+// IDENTIFIER: a value the server or a database default supplies. The API
+// doesn't require it, so the model doesn't validate it as required.
+func notNullByStorage(col *schema.Column) bool {
+	if col.Source == nil {
+		return false
+	}
+	const extColumn, nullable = 50011, 10 // (store.v1.column), ColumnOptions.nullable
+	if f := optwire.Get(col.Source.Options(), extColumn, nullable); !f.Set || f.Varint != 0 {
+		return false
+	}
+	if !proto.HasExtension(col.Source.Options(), annotations.E_FieldBehavior) {
+		return true
+	}
+	for _, b := range proto.GetExtension(col.Source.Options(), annotations.E_FieldBehavior).([]annotations.FieldBehavior) {
+		if b == annotations.FieldBehavior_REQUIRED || b == annotations.FieldBehavior_IDENTIFIER {
+			return false
+		}
+	}
+	return true
 }

@@ -1,0 +1,55 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package store.v1;
+
+option go_package = "github.com/the-protobuf-project/store/plugin/pb/storepbv1;storepbv1";
+option java_multiple_files = true;
+option java_outer_classname = "EnumProto";
+option java_package = "com.store.v1";
+
+// EnumOptions overrides how a proto enum is stored.
+//
+// Applied via:
+//
+//	enum Status {
+//	  option (store.v1.enum) = {storage: ENUM_STORAGE_TEXT};
+//	  STATUS_UNSPECIFIED = 0;
+//	  STATUS_DRAFT = 1 [(store.v1.enum_value) = {stored: "draft"}];
+//	  STATUS_PUBLISHED = 2 [(store.v1.enum_value) = {stored: "published"}];
+//	}
+message EnumOptions {
+  // storage is how a column of this enum is stored. Unspecified is a native
+  // enum type (CREATE TYPE ... AS ENUM in PostgreSQL).
+  EnumStorage storage = 1;
+
+  // no_default leaves a REQUIRED column of this enum without a database
+  // default. Without it the column defaults to the first value after
+  // *_UNSPECIFIED, so an insert that leaves the column out gets that value.
+  bool no_default = 2;
+}
+
+// EnumStorage is how an enum's values are kept in the database.
+enum EnumStorage {
+  // Unspecified: same as ENUM_STORAGE_NATIVE.
+  ENUM_STORAGE_UNSPECIFIED = 0;
+
+  // A native enum type where the database has one (PostgreSQL), holding the
+  // value names without the enum's prefix (STATUS_DRAFT is 'DRAFT').
+  ENUM_STORAGE_NATIVE = 1;
+
+  // A plain TEXT column holding each value's stored string: its
+  // (store.v1.enum_value).stored, else the value name without the enum's
+  // prefix. No enum type and no CHECK constraint is created.
+  ENUM_STORAGE_TEXT = 2;
+}
+
+// EnumValueOptions overrides how one enum value is stored.
+message EnumValueOptions {
+  // stored is the string the database holds for this value, e.g. "published",
+  // when its enum is stored as ENUM_STORAGE_TEXT. Empty keeps the value name
+  // without the enum's prefix. Ignored for a native enum.
+  string stored = 1;
+}

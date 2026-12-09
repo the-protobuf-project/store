@@ -72,6 +72,14 @@ message TableOptions {
   //	  time_series: {time: "observe_time", tags: ["device", "site"]}
   //	};
   TimeSeries time_series = 3;
+
+  // skip_paging_index leaves out the (<parent>_id, <primary key>) index a
+  // nested resource gets for paging its parent's List (AIP-132). Use it when
+  // the table's real indexes don't have one and the schema must not change.
+  // The parent column keeps an ordinary foreign-key index when it has none.
+  //
+  //	option (store.v1.table) = {skip_paging_index: true};
+  bool skip_paging_index = 4;
 }
 
 // TimeSeries names the fields that identify a point.

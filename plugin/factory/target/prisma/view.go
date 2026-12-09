@@ -34,12 +34,15 @@ type modelView struct {
 func fragmentView(db *schema.Database, g fragmentGroup, provider types.Provider, typeOf types.TypeOf, fx facets.Set) map[string]any {
 	var enums []*schema.Enum
 	for _, e := range g.enums {
+		if e.Text {
+			continue // stored as TEXT: a String field, not a Prisma enum
+		}
 		enums = append(enums, withFallbackComments(e))
 	}
 	dsName := naming.DatasourceName(db.Name)
 	models := make([]modelView, 0, len(g.tables))
 	for _, t := range g.tables {
-		models = append(models, modelViewOf(t, provider, dsName, typeOf, fx, constraintPrefix(db, t)))
+		models = append(models, modelViewOf(t, provider, dsName, typeOf, fx, constraintPrefix(db, t), db.Opt("index_names") == "declared"))
 	}
 	srcProto := g.sourceProto
 	if srcProto == "" {
@@ -107,7 +110,7 @@ func constraintPrefix(db *schema.Database, t *schema.Table) string {
 // dsName is the Prisma datasource block name, used to prefix native-type
 // attributes; prefix, when set, qualifies the table's constraint names
 // (constraintPrefix, namer).
-func modelViewOf(t *schema.Table, provider types.Provider, dsName string, typeOf types.TypeOf, fx facets.Set, prefix string) modelView {
+func modelViewOf(t *schema.Table, provider types.Provider, dsName string, typeOf types.TypeOf, fx facets.Set, prefix string, declaredNames bool) modelView {
 	names := namer{table: t.Name, prefix: prefix}
 	fkByCol := map[string]*schema.ForeignKey{}
 	for _, fk := range t.ForeignKeys {
@@ -196,6 +199,11 @@ func modelViewOf(t *schema.Table, provider types.Provider, dsName string, typeOf
 		mapArg := ""
 		if name, ok := names.name(idx.Columns, suffix); ok {
 			mapArg = `, map: "` + name + `"`
+		}
+		// index_names=declared: an index declared with a name keeps it, as the
+		// SQL target writes it, rather than Prisma's default.
+		if declaredNames && idx.Name != "" && !idx.AutoNamed {
+			mapArg = `, map: "` + idx.Name + `"`
 		}
 		m.Indexes = append(m.Indexes, fieldLine{
 			Doc:  label + " on [" + strings.Join(idx.Columns, ", ") + "].",

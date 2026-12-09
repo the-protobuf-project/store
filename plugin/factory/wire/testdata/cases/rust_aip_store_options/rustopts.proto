@@ -1,0 +1,181 @@
+syntax = "proto3";
+
+package rustopts.v1;
+
+import "entity/v1/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "store/v1/annotations.proto";
+
+option go_package = "example.com/test/gen;rustoptsv1";
+option java_multiple_files = true;
+option java_outer_classname = "RustoptsProto";
+option java_package = "com.rustopts.v1";
+
+// Shelf holds books.
+message Shelf {
+  option (google.api.resource) = {
+    type: "rustopts.v1/Shelf"
+    pattern: "shelves/{shelf}"
+    singular: "shelf"
+    plural: "shelves"
+  };
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
+
+// Author is named by books without a foreign key.
+message Author {
+  option (google.api.resource) = {
+    type: "rustopts.v1/Author"
+    pattern: "authors/{author}"
+    singular: "author"
+    plural: "authors"
+  };
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
+
+// Book is the Rust repository over the store.v1 options of v1.12.0.
+message Book {
+  option (google.api.resource) = {
+    type: "rustopts.v1/Book"
+    pattern: "shelves/{shelf}/books/{book}"
+    singular: "book"
+    plural: "books"
+  };
+  option (store.v1.table) = {skip_paging_index: true};
+
+  // State is stored as text, holding an existing database's strings; the
+  // repository converts each value to and from its string.
+  enum State {
+    option (store.v1.enum) = {storage: ENUM_STORAGE_TEXT};
+
+    // Not set.
+    STATE_UNSPECIFIED = 0;
+
+    // Not yet published.
+    STATE_DRAFT = 1 [(store.v1.enum_value) = {stored: "draft"}];
+
+    // Published.
+    STATE_PUBLISHED = 2 [(store.v1.enum_value) = {stored: "published"}];
+  }
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The shelf, stored in rack_id: the pattern's parent column.
+  string rack = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference) = {type: "rustopts.v1/Shelf"},
+    (entity.v1.column) = {column: "rack_id", parent: "shelf"}
+  ];
+
+  // The state: OUTPUT_ONLY in the API, NOT NULL in the database.
+  State state = 3 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (store.v1.column) = {nullable: false}
+  ];
+
+  // The author: a typed reference with no foreign key.
+  string author = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference) = {type: "rustopts.v1/Author"},
+    (store.v1.reference) = {constraint: CONSTRAINT_NONE}
+  ];
+
+  // When the book expires (AIP-214).
+  oneof expiration {
+    option (store.v1.oneof) = {storage: ONEOF_STORAGE_COLUMNS};
+
+    // The expire time, stored in expires_at.
+    google.protobuf.Timestamp expire_time = 5 [
+      (google.api.field_behavior) = OPTIONAL,
+      (entity.v1.column) = {column: "expires_at"}
+    ];
+
+    // Input only: a TTL the service turns into expire_time. Not stored.
+    google.protobuf.Duration ttl = 6 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (entity.v1.column) = {skip: true}
+    ];
+  }
+
+  // Set by the server: OUTPUT_ONLY, and NOT NULL without REQUIRED.
+  google.protobuf.Timestamp create_time = 7 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (store.v1.column) = {nullable: false}
+  ];
+}
+
+// Organization owns sites.
+message Organization {
+  option (google.api.resource) = {
+    type: "rustopts.v1/Organization"
+    pattern: "organizations/{organization}"
+    singular: "organization"
+    plural: "organizations"
+  };
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
+
+// Site is a child of an organization, keyed by name.
+message Site {
+  option (google.api.resource) = {
+    type: "rustopts.v1/Site"
+    pattern: "organizations/{organization}/sites/{site}"
+    singular: "site"
+    plural: "sites"
+  };
+  option (store.v1.table) = {skip_paging_index: true};
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The organization, stored in org_id: the pattern's parent column.
+  string organization = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference) = {type: "rustopts.v1/Organization"},
+    (entity.v1.column) = {column: "org_id", parent: "organization"}
+  ];
+}
+
+// CustomDomain sits two levels down. Its fields carry both parents, so no
+// column is synthesized for either and the repository writes them from the
+// fields.
+message CustomDomain {
+  option (google.api.resource) = {
+    type: "rustopts.v1/CustomDomain"
+    pattern: "organizations/{organization}/sites/{site}/customDomains/{custom_domain}"
+    singular: "customDomain"
+    plural: "customDomains"
+  };
+  option (store.v1.table) = {skip_paging_index: true};
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The organization, stored in org_id.
+  string organization = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference) = {type: "rustopts.v1/Organization"},
+    (entity.v1.column) = {column: "org_id", parent: "organization"}
+  ];
+
+  // The site, stored in site_ref.
+  string site = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference) = {type: "rustopts.v1/Site"},
+    (entity.v1.column) = {column: "site_ref", parent: "site"}
+  ];
+}

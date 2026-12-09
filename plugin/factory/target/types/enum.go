@@ -21,3 +21,15 @@ func EnumValuePrefix(c *schema.Column) string {
 	}
 	return naming.ScreamingSnake(name) + "_"
 }
+
+// IsStoredValue reports whether s is one of e's stored values (MapName). A
+// text-stored enum's default is quoted as a literal only when it is one; any
+// other default_value is an expression, written verbatim.
+func IsStoredValue(e *schema.Enum, s string) bool {
+	for _, v := range e.Values {
+		if v.MapName == s {
+			return true
+		}
+	}
+	return false
+}

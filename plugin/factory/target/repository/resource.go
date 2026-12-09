@@ -184,7 +184,7 @@ func planResourcesKeyed(pb *pbIndex, db *schema.Database, byName bool) (map[*sch
 		}
 		parentVar := r.Segments[len(r.Segments)-2].Var
 		r.Parent = byLeaf[parentVar]
-		fk := parentVar + "_id"
+		fk := parentColumnOf(r.Table, parentVar)
 		for _, c := range r.Table.Columns {
 			if c.Name == fk {
 				r.ParentFK = fk
@@ -195,8 +195,8 @@ func planResourcesKeyed(pb *pbIndex, db *schema.Database, byName bool) (map[*sch
 			return nil, fmt.Errorf("repository: %s: parent pattern %q but no %q column (unsupported layout)", r.Table.ProtoMessage, r.Pattern, fk)
 		}
 		for i, seg := range r.Segments[:len(r.Segments)-1] {
-			if columnByName(r.Table, seg.Var+"_id") != nil {
-				a := ancestorFK{Column: seg.Var + "_id", Index: i}
+			if col := parentColumnOf(r.Table, seg.Var); columnByName(r.Table, col) != nil {
+				a := ancestorFK{Column: col, Index: i}
 				if anc := byLeaf[seg.Var]; i > 0 && anc != nil && anc.nameKeyed() && slices.Equal(anc.Segments, r.Segments[:i+1]) {
 					a.Nested = anc
 				}
@@ -300,6 +300,20 @@ func voDeep(t *schema.Table) bool {
 		}
 	}
 	return false
+}
+
+// parentColumnOf is the column of t holding the id of its pattern parent
+// variable: the one protokit recorded (a column named by
+// (store.v1.column).parent), else "<variable>_id".
+func parentColumnOf(t *schema.Table, variable string) string {
+	if len(t.ParentColumns) == len(t.Parents) {
+		for i, v := range t.Parents {
+			if v == variable {
+				return t.ParentColumns[i]
+			}
+		}
+	}
+	return variable + "_id"
 }
 
 // columnByName finds a column by its snake_case name.

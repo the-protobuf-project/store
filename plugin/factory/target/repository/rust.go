@@ -41,6 +41,7 @@ import (
 	"github.com/the-protobuf-project/protokit/naming"
 	"github.com/the-protobuf-project/protokit/schema"
 	"github.com/the-protobuf-project/protokit/templates"
+	"github.com/the-protobuf-project/store/plugin/entity/pb/entitypbv1"
 	"github.com/the-protobuf-project/store/plugin/factory/facets"
 	"github.com/the-protobuf-project/store/plugin/factory/provenance"
 	"github.com/the-protobuf-project/store/plugin/factory/target/gorm"
@@ -433,8 +434,11 @@ func rustResourceOf(r *resource, fx facets.Set, tables map[string]*schema.Table,
 		sqlType := types.SQLForColumn(c, fx.Column(c))
 		if c.Enum != nil {
 			// Stored by label, as gorm stores it, in the Postgres enum type
-			// the sql target's DDL declares.
-			sqlType = `"` + r.Schema.Name + `"."` + c.Enum.LocalSQLName + `"`
+			// the sql target's DDL declares -- or in TEXT, by each value's
+			// stored string, for an enum stored as text.
+			if !c.Enum.Text {
+				sqlType = `"` + r.Schema.Name + `"."` + c.Enum.LocalSQLName + `"`
+			}
 			labels := rustEnumLabels(c)
 			if len(labels) > 0 {
 				flags = append(flags, strings.TrimLeft(rustList(16, "labels: ", labels, ","), " "))
@@ -537,7 +541,9 @@ func rustResourceOf(r *resource, fx facets.Set, tables map[string]*schema.Table,
 	// The repository fills the parent's id only under a two-collection
 	// pattern; a deeper parent is keyed by a surrogate Go looks up.
 	parent := "None"
-	if len(r.Segments) == 2 && r.ParentFK != "" {
+	// A parent column a field already carries ((store.v1.column).parent) is
+	// written from that field; the repository fills only a field-less one.
+	if pc := columnByName(t, r.ParentFK); len(r.Segments) == 2 && r.ParentFK != "" && pc != nil && pc.Source == nil {
 		parent = "Some(" + quoteRust(r.ParentFK) + ".into())"
 	}
 	rv.Rules = append(rv.Rules, "        parent_column: "+parent+",")
@@ -580,7 +586,17 @@ func topLevelTarget(t *schema.Table, c *schema.Column, tables map[string]*schema
 
 // rustEnumLabels pairs each stored enum value's number with its label, spelled
 // as gorm stores it (naming.EnumLabel), rendered as (n, "LABEL".into()).
+//
+// A text-stored enum's labels are its values' stored strings
+// ((store.v1.enum_value).stored), paired by number.
 func rustEnumLabels(c *schema.Column) []string {
+	if c.Enum.Text {
+		out := make([]string, 0, len(c.Enum.Values))
+		for _, v := range c.Enum.Values {
+			out = append(out, fmt.Sprintf("(%d, %s.into())", v.Number, quoteRust(v.MapName)))
+		}
+		return out
+	}
 	stored := map[string]bool{}
 	for _, v := range c.Enum.Values {
 		stored[v.MapName] = true
@@ -677,7 +693,7 @@ func refuseChildStorage(r *resource) error {
 	fields := r.Table.Source.Fields()
 	for i := 0; i < fields.Len(); i++ {
 		f := fields.Get(i)
-		if stored[f.FullName()] {
+		if stored[f.FullName()] || skipped(f) {
 			continue
 		}
 		// A scalar with no column was left out on purpose ((entity.v1.column).skip),
@@ -957,4 +973,15 @@ func renderRust(p *protogen.Plugin, path, tpl string, data any) error {
 		return fmt.Errorf("repository: %s: %w", path, err)
 	}
 	return nil
+}
+
+// skipped reports whether f is left out with (entity.v1.column).skip, as an
+// INPUT_ONLY ttl beside expire_time is (AIP-214): it has no column and is
+// stored nowhere, so nothing is refused for it.
+func skipped(f protoreflect.FieldDescriptor) bool {
+	if !proto.HasExtension(f.Options(), entitypbv1.E_Column) {
+		return false
+	}
+	o, ok := proto.GetExtension(f.Options(), entitypbv1.E_Column).(*entitypbv1.ColumnOptions)
+	return ok && o.GetSkip()
 }

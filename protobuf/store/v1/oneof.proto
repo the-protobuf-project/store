@@ -1,0 +1,45 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package store.v1;
+
+option go_package = "github.com/the-protobuf-project/store/plugin/pb/storepbv1;storepbv1";
+option java_multiple_files = true;
+option java_outer_classname = "OneofProto";
+option java_package = "com.store.v1";
+
+// OneofOptions overrides how a oneof is stored.
+//
+// Applied via (AIP-214):
+//
+//	oneof expiration {
+//	  option (store.v1.oneof) = {storage: ONEOF_STORAGE_COLUMNS};
+//	  google.protobuf.Timestamp expire_time = 5 [(entity.v1.column) = {column: "expires_at"}];
+//	  google.protobuf.Duration ttl = 6 [
+//	    (google.api.field_behavior) = INPUT_ONLY,
+//	    (entity.v1.column) = {skip: true}
+//	  ];
+//	}
+message OneofOptions {
+  // storage is how the oneof's members are stored. Unspecified is
+  // ONEOF_STORAGE_DISCRIMINATED.
+  OneofStorage storage = 1;
+}
+
+// OneofStorage is how a oneof's members are kept in a table.
+enum OneofStorage {
+  // Unspecified: same as ONEOF_STORAGE_DISCRIMINATED.
+  ONEOF_STORAGE_UNSPECIFIED = 0;
+
+  // Each member in its own nullable column, plus a <oneof>_case enum column
+  // recording which member is set.
+  ONEOF_STORAGE_DISCRIMINATED = 1;
+
+  // Each member in its own nullable column and nothing else: no <oneof>_case
+  // column and no enum type. Which member is set is read from which column
+  // holds a value. A member skipped with (entity.v1.column).skip has no
+  // column.
+  ONEOF_STORAGE_COLUMNS = 2;
+}

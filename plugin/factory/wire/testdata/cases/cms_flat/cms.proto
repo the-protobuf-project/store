@@ -1,0 +1,129 @@
+syntax = "proto3";
+
+package cms.v1;
+
+import "entity/v1/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "store/v1/annotations.proto";
+
+option go_package = "example.com/test/gen;cmsv1";
+option java_multiple_files = true;
+option java_outer_classname = "CmsProto";
+option java_package = "com.cms.v1";
+
+// An organisation.
+message Org {
+  option (google.api.resource) = {
+    type: "cms.example.com/Org"
+    pattern: "orgs/{org}"
+    plural: "orgs"
+    singular: "org"
+  };
+  option (entity.v1.table) = {table: "_emdash_orgs"};
+
+  // The resource name of the org. Stored in column "id".
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER, (entity.v1.column) = {column: "id"}, (store.v1.column) = {type: "TEXT"}];
+}
+
+// A user.
+message User {
+  option (google.api.resource) = {
+    type: "cms.example.com/User"
+    pattern: "users/{user}"
+    plural: "users"
+    singular: "user"
+  };
+  option (entity.v1.table) = {table: "users"};
+
+  // The resource name of the user. Stored in column "id".
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER, (entity.v1.column) = {column: "id"}, (store.v1.column) = {type: "TEXT"}];
+}
+
+// A custom role defined by an organisation.
+message CustomRole {
+  option (google.api.resource) = {
+    type: "cms.example.com/CustomRole"
+    pattern: "customRoles/{custom_role}"
+    plural: "customRoles"
+    singular: "customRole"
+  };
+  option (entity.v1.table) = {
+    table: "_emdash_custom_roles"
+    indexes: [
+      {columns: ["org_id", "slug"], unique: true, index: "uq_emdash_custom_roles_org_slug"},
+      {columns: ["org_id"], index: "idx_custom_roles_org_id"}
+    ]
+  };
+
+  // The resource name of the custom role. Stored in column "id".
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER, (entity.v1.column) = {column: "id"}, (store.v1.column) = {type: "TEXT"}];
+
+  // The org this custom role belongs to. Stored in column "org_id".
+  string org = 2 [(google.api.field_behavior) = REQUIRED, (google.api.resource_reference) = {type: "cms.example.com/Org"}, (entity.v1.column) = {column: "org_id"}, (store.v1.column) = {type: "TEXT", on_delete: REFERENTIAL_ACTION_CASCADE, on_update: REFERENTIAL_ACTION_NO_ACTION}];
+
+  // The URL slug, unique per org.
+  string slug = 3 [(google.api.field_behavior) = REQUIRED, (store.v1.column) = {type: "TEXT"}];
+
+  // The media access of the custom role.
+  string media_access = 4 [(google.api.field_behavior) = REQUIRED, (store.v1.column) = {type: "TEXT"}];
+
+  // The user who created the role. Stored in column "created_by"; no foreign key.
+  string creator = 5 [(google.api.field_behavior) = OPTIONAL, (entity.v1.column) = {column: "created_by"}, (store.v1.column) = {type: "TEXT"}];
+
+  // The create time.
+  google.protobuf.Timestamp create_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = REQUIRED, (entity.v1.column) = {column: "created_at"}, (store.v1.column) = {default_value: "now()"}];
+}
+
+// A permission granted by a custom role on a collection.
+message CustomRoleGrant {
+  option (google.api.resource) = {
+    type: "cms.example.com/CustomRoleGrant"
+    pattern: "customRoleGrants/{custom_role_grant}"
+    plural: "customRoleGrants"
+    singular: "customRoleGrant"
+  };
+  option (entity.v1.table) = {table: "_emdash_custom_role_grants"};
+
+  // The resource name of the grant. Stored in column "id".
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER, (entity.v1.column) = {column: "id"}, (store.v1.column) = {type: "TEXT"}];
+
+  // The custom role this grant belongs to. Stored in column "role_id".
+  string role = 2 [(google.api.field_behavior) = REQUIRED, (google.api.resource_reference) = {type: "cms.example.com/CustomRole"}, (entity.v1.column) = {column: "role_id"}, (store.v1.column) = {type: "TEXT", on_delete: REFERENTIAL_ACTION_CASCADE}];
+
+  // The action granted.
+  string action = 3 [(google.api.field_behavior) = REQUIRED, (store.v1.column) = {type: "TEXT"}];
+}
+
+// A personal API token for the CMS API.
+message ApiToken {
+  option (google.api.resource) = {
+    type: "cms.example.com/ApiToken"
+    pattern: "apiTokens/{api_token}"
+    plural: "apiTokens"
+    singular: "apiToken"
+  };
+  option (entity.v1.table) = {
+    table: "_emdash_api_tokens"
+    indexes: [
+      {columns: ["user_id"], index: "idx_api_tokens_user_id"}
+    ]
+  };
+
+  // The resource name of the api token. Stored in column "id".
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER, (entity.v1.column) = {column: "id"}, (store.v1.column) = {type: "TEXT"}];
+
+  // The user this api token belongs to. Stored in column "user_id".
+  string user = 2 [(google.api.field_behavior) = REQUIRED, (google.api.resource_reference) = {type: "cms.example.com/User"}, (entity.v1.column) = {column: "user_id"}, (store.v1.column) = {type: "TEXT", on_delete: REFERENTIAL_ACTION_CASCADE}];
+
+  // The expire time, stored as ISO 8601 text.
+  google.protobuf.Timestamp expire_time = 3 [(google.api.field_behavior) = REQUIRED, (entity.v1.column) = {column: "expires_at"}, (store.v1.column) = {type: "TEXT"}];
+
+  // Input only. How long the token stays valid. Not stored.
+  google.protobuf.Duration ttl = 4 [(google.api.field_behavior) = INPUT_ONLY, (entity.v1.column) = {skip: true}];
+
+  // The create time.
+  google.protobuf.Timestamp create_time = 5 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = REQUIRED, (entity.v1.column) = {column: "created_at"}, (store.v1.column) = {default_value: "now()"}];
+}

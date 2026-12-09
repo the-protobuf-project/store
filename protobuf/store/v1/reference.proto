@@ -40,6 +40,30 @@ message ReferenceOptions {
   // field still names it. Unspecified means ON_DELETE_ALLOW.
   OnDelete on_delete = 1;
 
+  // constraint says whether the reference is a database foreign key. Unset, a
+  // reference to a resource in the same database is one. CONSTRAINT_NONE keeps
+  // the column a plain value with no FOREIGN KEY, no relation and no index of
+  // its own, as a database whose *_id columns have no constraint stores it.
+  // The field is still a typed google.api.resource_reference.
+  //
+  //	string author = 3 [
+  //	  (google.api.resource_reference) = {type: "example.com/User"},
+  //	  (store.v1.reference) = {constraint: CONSTRAINT_NONE}
+  //	];
+  Constraint constraint = 2;
+
+  // Constraint is how the database enforces a reference.
+  enum Constraint {
+    // Unspecified: a foreign key where the target is in the same database.
+    CONSTRAINT_UNSPECIFIED = 0;
+
+    // A foreign key (the default, written out).
+    CONSTRAINT_FOREIGN_KEY = 1;
+
+    // No foreign key: the column stores the value and nothing checks it.
+    CONSTRAINT_NONE = 2;
+  }
+
   // OnDelete is the policy of a cross-database reference when its target is
   // deleted. A purge (AIP-164) never fails because of a referrer: it keeps
   // the row instead, whatever the policy.
