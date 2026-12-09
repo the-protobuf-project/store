@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package keyed.v1;
+
+import "entity/v1/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.com/test/gen;keyedv1";
+option java_multiple_files = true;
+option java_outer_classname = "KeyedProto";
+option java_package = "com.keyed.v1";
+
+// Snapshot is keyed by its resource name alone: store.yaml's name_keyed rule
+// matches it, so no surrogate id is synthesized and name stays the primary
+// key, in the DDL, the gorm model and the Rust repository alike.
+message Snapshot {
+  option (google.api.resource) = {
+    type: "keyed.v1/Snapshot"
+    pattern: "snapshots/{snapshot}"
+    singular: "snapshot"
+    plural: "snapshots"
+  };
+
+  // The resource name; the primary key.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The command whose answer this is.
+  string command = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // When the answer was read.
+  google.protobuf.Timestamp fetch_time = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The answer, unchanged.
+  bytes body = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Note matches no name_keyed rule and keeps the default: a generated ULID id
+// as the primary key, its name UNIQUE.
+message Note {
+  option (google.api.resource) = {
+    type: "keyed.v1/Note"
+    pattern: "notes/{note}"
+    singular: "note"
+    plural: "notes"
+  };
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The note's text.
+  string text = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Draft matches the name_keyed rule but names ID_STRATEGY_ULID itself: an
+// explicit (entity.v1.table).id wins over the config.
+message Draft {
+  option (google.api.resource) = {
+    type: "keyed.v1/Draft"
+    pattern: "drafts/{draft}"
+    singular: "draft"
+    plural: "drafts"
+  };
+  option (entity.v1.table) = {id: ID_STRATEGY_ULID};
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The draft's text.
+  string text = 2 [(google.api.field_behavior) = OPTIONAL];
+}

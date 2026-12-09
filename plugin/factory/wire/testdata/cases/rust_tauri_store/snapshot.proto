@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package cache.v1;
+
+import "entity/v1/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.com/test/gen;cachev1";
+option java_multiple_files = true;
+option java_outer_classname = "SnapshotProto";
+option java_package = "com.cache.v1";
+
+// A desktop app's cache in a Tauri store: provider tauri_store, which only the
+// Rust repository target renders.
+option (entity.v1.datasource) = {
+  database: "app_cache"
+  provider: "tauri_store"
+};
+
+// Snapshot is the last answer of one read, looked up only by its name
+// (store.yaml name_keyed), so it carries no surrogate id.
+message Snapshot {
+  option (google.api.resource) = {
+    type: "cache.v1/Snapshot"
+    pattern: "snapshots/{snapshot}"
+    singular: "snapshot"
+    plural: "snapshots"
+  };
+
+  // The resource name; the primary key.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The signed-in account the answer belongs to.
+  string identity = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // When the answer was read.
+  google.protobuf.Timestamp fetch_time = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The answer, unchanged.
+  bytes body = 4 [(google.api.field_behavior) = REQUIRED];
+}

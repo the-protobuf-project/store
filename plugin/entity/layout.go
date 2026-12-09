@@ -73,6 +73,36 @@ type LayoutConfig struct {
 	// as it is -- a schema module's deep value objects, read and written as a
 	// unit -- where normalizing every nested type would make a table of each.
 	Documents []DocumentRule `yaml:"documents"`
+
+	// NameKeyed names resources keyed by their resource name alone: no
+	// surrogate id is synthesized, and the AIP IDENTIFIER field stays the
+	// primary key, for a resource only ever looked up by its name. Match is a
+	// dotted glob over the message's full name, as a documents rule's is. An
+	// explicit (entity.v1.table).id still wins. The layout hands it to
+	// protokit as schema.IDNone (schema.IDStrategyResolver).
+	NameKeyed []NameKeyedRule `yaml:"name_keyed"`
+}
+
+// NameKeyedRule names resources keyed by their resource name. Match is a
+// dotted glob over a message's full name: "console.cache.**" matches every
+// resource of that package tree; "console.cache.v1.Snapshot" matches one.
+type NameKeyedRule struct {
+	Match string `yaml:"match"`
+}
+
+// IsNameKeyed reports whether a name_keyed rule matches the message fullName
+// (nil-safe).
+func (c *LayoutConfig) IsNameKeyed(fullName string) bool {
+	if c == nil {
+		return false
+	}
+	segs := strings.Split(fullName, ".")
+	for _, r := range c.NameKeyed {
+		if matchPackage(r.Match, segs) {
+			return true
+		}
+	}
+	return false
 }
 
 // DocumentRule names message types stored as documents. Match is a dotted
@@ -122,6 +152,7 @@ var (
 	_ schema.LayoutResolver         = layout{}
 	_ schema.DocumentResolver       = layout{}
 	_ schema.EponymousTableResolver = layout{}
+	_ schema.IDStrategyResolver     = layout{}
 )
 
 // ResolveDatasource maps a proto package to its database and schema under the
@@ -151,6 +182,17 @@ func (l layout) Document(fullName string) bool {
 		}
 	}
 	return false
+}
+
+// IDStrategy keys a message a name_keyed rule matches by its resource name
+// alone (schema.IDNone), and has no opinion on any other
+// (schema.IDStrategyResolver). protokit asks only for a message whose
+// annotations named no strategy.
+func (l layout) IDStrategy(fullName string) schema.IDStrategy {
+	if l.cfg.IsNameKeyed(fullName) {
+		return schema.IDNone
+	}
+	return schema.IDUnspecified
 }
 
 // DedupeSchemaTable reports the config's dedupe_schema_table policy (false when no

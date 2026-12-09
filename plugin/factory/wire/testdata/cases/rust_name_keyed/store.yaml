@@ -1,0 +1,4 @@
+# Resources keyed by their resource name alone: no surrogate id.
+name_keyed:
+  - match: "keyed.v1.Snapshot"
+  - match: "keyed.v1.Draft"

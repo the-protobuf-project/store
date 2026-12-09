@@ -335,6 +335,7 @@ plugins:
       - target=repository
       - crate=bookstore              # the generated crate's package name
       - rust_proto_module=crate::pb  # where your prost messages live (the default)
+      # - visibility=crate           # pub(crate) items, for a privately mounted module
       - Mbookstore/v1/bookstore.proto=example.com/unused   # see the note above
 ```
 
@@ -364,29 +365,27 @@ prost-types = "0.14"
 Commit `Cargo.lock`: it records which runtime-rs commit you build against.
 
 The repositories look messages up by reflection, so the messages must derive
-`prost_reflect::ReflectMessage`. Compile them from the descriptor set in
-`build.rs`:
+`prost_reflect::ReflectMessage`. The plugin writes `reflection.rs` beside
+`lib.rs` for your `build.rs`: it compiles the descriptor set with prost-build
+and adds the derives to every message of the packages the repositories name.
 
 ```rust
 // build.rs
-use prost::Message;
+#[path = "gen/rust/repository/reflection.rs"]
+mod reflection;
 
 fn main() -> std::io::Result<()> {
-    println!("cargo:rerun-if-changed=descriptor.binpb");
-    let fds = prost_types::FileDescriptorSet::decode(std::fs::read("descriptor.binpb")?.as_slice())?;
-    let mut config = prost_build::Config::new();
-    for file in fds.file.iter().filter(|f| f.package() == "bookstore.v1") {
-        for message in &file.message_type {
-            let name = format!("{}.{}", file.package(), message.name());
-            config
-                .type_attribute(&name, "#[derive(::prost_reflect::ReflectMessage)]")
-                .type_attribute(&name, format!(r#"#[prost_reflect(message_name = "{name}")]"#))
-                .type_attribute(&name, r#"#[prost_reflect(descriptor_pool = "crate::DESCRIPTOR_POOL")]"#);
-        }
-    }
-    config.compile_fds(fds)
+    reflection::compile(
+        &mut prost_build::Config::new(), // add your own prost-build settings to it
+        "descriptor.binpb",
+        "crate::DESCRIPTOR_POOL",
+    )
 }
 ```
+
+`reflection.rs` is a file to include, not a module of the generated crate, and
+it is not named `build.rs`, so Cargo never runs it as the generated crate's own
+build script.
 
 Mount the messages at `crate::pb` and the generated crate beside them:
 
@@ -626,6 +625,7 @@ generated/go/gorm/bookstore/bookstoredb/bookstorev1/protobuf.go      # proto ↔
 generated/go/gorm/bookstore/bookstoredb/migrate.go              # factory Registry + EnsureSchemas + Instrument (needs go_module)
 generated/go/gorm/bookstore/bookstoredb/README.md               # ER diagram + model reference
 gen/rust/repository/Cargo.toml, lib.rs           # Rust: one crate (lang=rust)
+gen/rust/repository/reflection.rs                # Rust: for build.rs, the prost_reflect derives
 gen/rust/repository/bookstore/v1/mod.rs          # Rust: descriptors, rules, Repositories per package
 generated/sql/bookstore_db/migrate.sql              # whole DB, one transactional file
 generated/sql/bookstore_db/bookstore_v1.postgres.sql
@@ -1235,8 +1235,10 @@ tpp-database = { path = "../runtime-rs/database" }
 
 The `repository` target, `lang=rust`, renders a repository for every
 `google.api.resource` table with a generated key
-(`(entity.v1.table) = {id: ID_STRATEGY_ULID}`), the same resources the Go
-repositories cover. Each language binds its own runtime: Go composes the gorm
+(`(entity.v1.table) = {id: ID_STRATEGY_ULID}`, the default), the same resources
+the Go repositories cover, and for every resource keyed by its resource name
+alone ([`name_keyed`](#top-level-keys) in `store.yaml`), which the Go
+repositories skip because they mint a surrogate id. Each language binds its own runtime: Go composes the gorm
 output, and Rust binds the typed repository contract of
 [tpp-database](https://github.com/the-protobuf-project/runtime-rs)
 (`database::repository::RecordsRepository`), which runs over any records
@@ -1255,7 +1257,15 @@ in either language share one database.
     - target=repository
     - crate=library                 # the Cargo package name; default "generated"
     - rust_proto_module=crate::pb   # where the prost messages live; the default
+    - visibility=crate              # pub(crate) items; default pub
 ```
+
+The datasource's `provider` can be any backend runtime-rs's `tpp-database`
+provides: `postgres`, `mysql`, `sqlite`, `d1`, `mongodb`, `redis` or
+`tauri_store`. The descriptors carry the sql target's PostgreSQL types
+whatever the provider; the record backends that are not SQL ignore them. Only
+this target renders the providers other than `postgres`: the sql and gorm
+targets refuse them, and prisma accepts `postgres` and `mongodb`.
 
 #### Output layout
 
@@ -1263,6 +1273,7 @@ in either language share one database.
 | --- | --- |
 | `Cargo.toml`, `lib.rs` | one crate, as influxdb's; `lib.rs` declares a module per proto package |
 | `<package path>/mod.rs` | one proto package's repositories: `library.v1` → `library/v1/mod.rs` |
+| `reflection.rs` | for your `build.rs`: `compile(config, descriptor_set, descriptor_pool)` compiles the prost messages with the `prost_reflect::ReflectMessage` derives (see [Setup → Rust](#rust-setup)) |
 
 The code names the prost messages through `rust_proto_module` (default
 `crate::pb`, as protoc-gen-service's Rust target names them), so the tree is
@@ -1275,7 +1286,12 @@ pub mod pb { /* prost + prost-reflect messages, e.g. pb::library::v1::Book */ }
 pub mod repository;
 ```
 
-The messages must derive `prost_reflect::ReflectMessage` (prost-reflect-build).
+The messages must derive `prost_reflect::ReflectMessage`; the generated
+`reflection.rs` adds the derives from your `build.rs`.
+
+Mounted privately (`mod repository;`), the `pub` items trip rustc's
+`unreachable_pub`. `visibility=crate` renders every generated item, the
+modules and `reflection::compile` included, `pub(crate)` instead.
 
 #### Generated API
 
@@ -1325,7 +1341,9 @@ let book = repos.books.get("publishers/acme/books/dune").await?;
 | `(store.v1.query) = {search: true}` on a filterable text column | listed in `Resource.search` (sorted column names), the columns a bareword filter term searches: exactly the gorm filter spec's `Search`, from the same function |
 
 The resource's key (`pk_column`) is its `name` column: records are addressed by
-resource name, while `id` stays the SQL primary key.
+resource name, while `id` stays the SQL primary key. A resource
+[`name_keyed`](#top-level-keys) in `store.yaml` has no `id`: its `name` is
+the primary key too, with `primary_key` set on that column.
 
 `<resource>_rules()` also carries the `google.api.resource` `pattern`, from which
 the repository checks names, mints them (`publishers/<ULID>`, or a ULID id under
@@ -1914,7 +1932,7 @@ and queried, which no other plugin needs to agree with.
 | `database` | Database name. Files sharing a name merge into one tree. Defaults to the last proto package segment. |
 | `schema` | Override the schema namespace for every table in the file. |
 | `url` | Connection URL. Recorded in config/DDL with any credentials redacted, and never written to a generated file verbatim; Prisma reads the real value from your `.env`. |
-| `provider` | `postgres` (default) or `mongodb`. |
+| `provider` | `postgres` (default), `mysql`, `sqlite`, `d1`, `mongodb`, `redis`, `tauri_store` or `evm`. The sql and gorm targets render `postgres`, prisma `postgres` and `mongodb`, and the Rust repositories every one but `evm`; a target refuses a provider it cannot render, naming it. |
 
 ### `(entity.v1.table)` — message level
 
@@ -1923,7 +1941,7 @@ and queried, which no other plugin needs to agree with.
 | `table` | Explicit table name. Defaults to the snake_case plural of the resource. |
 | `skip` | Exclude the message from all output. |
 | `indexes` | Composite indexes: `{ columns: [...], unique: bool, index: "..." }`. |
-| `id` | `ID_STRATEGY_ULID` / `ID_STRATEGY_UUID` — synthesize a generated `id` PK and demote the `IDENTIFIER` field to `UNIQUE`. |
+| `id` | `ID_STRATEGY_ULID` / `ID_STRATEGY_UUID` — synthesize a generated `id` PK and demote the `IDENTIFIER` field to `UNIQUE`. Unset, a resource gets a ULID `id`, unless `store.yaml`'s [`name_keyed`](#top-level-keys) keys it by its `IDENTIFIER` field alone. |
 | `timestamps` | Add `created_at` / `updated_at` (`@updatedAt` / GORM `autoUpdateTime`). |
 
 ### `(entity.v1.column)` — field level
@@ -2069,6 +2087,10 @@ telemetry:
   metrics: false                # spans + logs only — drop the per-operation ops counter/histogram
   logs: false                   # spans + metrics only — drop trace-correlated error logging
 
+# resources keyed by their resource name alone: no surrogate id
+name_keyed:
+  - match: "console.cache.**" # dotted glob over the message's full name
+
 # datasource rules (first match wins)
 datasources:
   - match: "fleet.**"         # dotted package glob; trailing ** matches any suffix
@@ -2092,6 +2114,7 @@ datasources:
 | `graphql` | map | Configures the [GraphQL source](#graphql-client-sdk): `endpoint` **xor** `schema` (a cached GraphQL SDL `.graphql` file), `admin_secret` (`env:VAR` or literal), `headers` (`Key: Value` list), `dialect` (default `hasura`), `max_depth`, `scalars` (`Name=GoType` list), `root_field_prefix` / `type_name_prefix` (one [DDN subgraph's prefixes](#one-subgraph-of-a-shared-ddn-engine); default none). Read by the `target=graphql` plugin entry. |
 | `references` | list | Descriptor images (binary `FileDescriptorSet`s, e.g. `buf build buf.build/the-protobuf-project/rfc:<commit> -o rfc.binpb`) read **only** to discover the target of a `resource_reference` this run does not generate, so a reference into another module of the same server becomes a real foreign key. Nothing in them is generated. Paths are relative to where buf runs. The `references=a.binpb,b.binpb` plugin opt adds to it. |
 | `reference_services` | list | Deployment facts about resource types in other databases/services (see [Reference integrity](#reference-integrity)): `type` (AIP type), `get` (its AIP Get, `pkg.Service/GetThing`), `target` (gRPC dial target; `${ENV}` read at startup), `referrers` (this run's resource types that service refers to — it serves `store.v1.ReferenceService` for them), `database` (documentation). Rendered into `repoxgrpc.ReferenceEndpoints` and the DDN plugin's config. |
+| `name_keyed` | list | Resources keyed by their resource name alone: each entry's `match` is a dotted glob over a message's full name (`console.cache.**`, `console.cache.v1.Snapshot`). A matching resource gets no surrogate `id`; its `IDENTIFIER` field stays the primary key in every target (the DDL, the gorm model, the Rust repository). An explicit `(entity.v1.table).id` still wins. The Go repositories skip such a resource, since they mint a surrogate id; the Rust repositories key it by name. |
 | `generate` | list | Per-target settings, keyed by `target`: `go_module`, `package`, `runtime_module`, `dump_schema` for the `graphql` target; the gorm knobs are set as plugin opts instead. buf owns each entry's output dir (`out:`), so it isn't set here. |
 
 Config is **validated** on load: unknown keys are rejected (strict decode), and
@@ -2186,6 +2209,7 @@ Passed via `opt:` in `buf.gen.yaml`.
 | `lang` | Language to emit, among those the target supports: `influxdb` emits `rust`, `repository` `go` (default) or `rust`, the rest `go`. Unset is the target's own; an unsupported pair fails. |
 | `crate` | **`lang=rust`** (influxdb, repository). The Cargo package name of the output crate (default `generated`). |
 | `rust_proto_module` | **repository, `lang=rust`.** The Rust module holding the prost messages, as protoc-gen-service's Rust target names it (default `crate::pb`). |
+| `visibility` | **repository, `lang=rust`.** The visibility of the generated items: `pub` (the default) or `crate`, which renders them `pub(crate)` so a privately mounted module passes rustc's `unreachable_pub`. Any other value fails. |
 | `repository_module` | **opensearch only.** Import path of the generated repository output whose projections the indices copy. |
 | `references` | Comma-separated descriptor images for reference discovery, added to `store.yaml`'s [`references`](#top-level-keys). |
 | `M<proto>=<import>` | Go import-path mapping for a proto file, required when protos omit `option go_package`. |
@@ -2206,7 +2230,7 @@ common case needs **no annotations**. Each is overridable.
 
 | Default | Behavior | Override |
 | --- | --- | --- |
-| Surrogate keys | Every resource gets a ULID `id` primary key; the AIP `name` becomes `@unique`. | `(entity.v1.table).id` |
+| Surrogate keys | Every resource gets a ULID `id` primary key; the AIP `name` becomes `@unique`. | `(entity.v1.table).id`, or `store.yaml`'s `name_keyed` |
 | AIP system fields | `create_time`/`update_time` → auto-managed `NOT NULL` timestamps; `delete_time` → nullable indexed soft-delete marker; `uid` → `UNIQUE`. (AIP-148/164) | rename the field |
 | Parent materialization | Each parent segment of the AIP resource `pattern` (`users/{user}/…`) becomes a FK column (`user_id` → `User`) with `onDelete: Cascade`. | declare the field explicitly |
 | FK indexing | Every foreign-key column gets a single-column `@@index` (Postgres does not auto-index FKs). | already indexed columns are skipped |

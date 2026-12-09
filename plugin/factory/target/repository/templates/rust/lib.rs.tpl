@@ -7,5 +7,5 @@
 //! (SQL, MongoDB, Redis, a Tauri store) with `repositories(db, pool)`, naming
 //! the prost messages through `{{.ProtoModule}}`.
 
-{{range .Mods}}pub mod {{.}};
+{{range .Mods}}{{$.Vis}} mod {{.}};
 {{end -}}

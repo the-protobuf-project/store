@@ -48,8 +48,8 @@ func (g *Generator) GenerateIR(p *protogen.Plugin, ir *protokit.IR) error {
 	dbs := ir.Databases
 	for _, db := range dbs {
 		provider := types.Provider(db.Provider)
-		if provider == types.EVM {
-			return fmt.Errorf("prisma: database %q uses provider evm — the prisma target supports postgres or mongodb", db.Name)
+		if provider != types.Postgres && provider != types.MongoDB {
+			return fmt.Errorf("prisma: database %q uses provider %s — the prisma target supports postgres or mongodb", db.Name, provider)
 		}
 
 		f := p.NewGeneratedFile(db.Name+"/schema.prisma", "")

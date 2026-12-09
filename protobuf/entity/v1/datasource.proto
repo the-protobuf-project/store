@@ -44,7 +44,9 @@ message DatasourceOptions {
   // headers.
   string url = 3;
 
-  // provider selects the datasource's type system.
-  // Accepted values: "postgres" (default), "mongodb", "evm", "solana", "fabric".
+  // provider selects the datasource's backend.
+  // Accepted values: "postgres" (default), "mysql", "sqlite", "d1", "mongodb",
+  // "redis", "tauri_store" and "evm". Each target refuses a provider it cannot
+  // render.
   string provider = 4;
 }

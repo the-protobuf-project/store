@@ -65,6 +65,9 @@ type Reader struct {
 	// rustProtoModule is the repository target's rust_proto_module opt: the
 	// Rust module holding the prost messages.
 	rustProtoModule string
+	// rustVisibility is the repository target's visibility opt: "pub" (the
+	// default) or "crate", which renders the generated items pub(crate).
+	rustVisibility string
 }
 
 // Compile-time proof that Reader satisfies all three halves of the seam.
@@ -114,6 +117,13 @@ func (r Reader) WithRustCrate(name string) Reader {
 // target names.
 func (r Reader) WithRustProtoModule(path string) Reader {
 	r.rustProtoModule = path
+	return r
+}
+
+// WithRustVisibility returns a copy of r carrying the visibility of the items
+// the lang=rust repository target generates (the visibility plugin opt).
+func (r Reader) WithRustVisibility(v string) Reader {
+	r.rustVisibility = v
 	return r
 }
 
@@ -273,6 +283,9 @@ func (r Reader) Enrich(ir *protokit.IR) error {
 		}
 		if r.rustProtoModule != "" {
 			db.Opts["rust_proto_module"] = r.rustProtoModule
+		}
+		if r.rustVisibility != "" {
+			db.Opts["rust_visibility"] = r.rustVisibility
 		}
 		if r.cfg != nil && len(r.cfg.ReferenceServices) > 0 {
 			b, err := json.Marshal(r.cfg.ReferenceServices)

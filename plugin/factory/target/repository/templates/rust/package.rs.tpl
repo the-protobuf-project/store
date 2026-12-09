@@ -22,10 +22,10 @@
 {{range .Imports}}{{.}}
 {{end}}
 /// Every repository of `{{.Package}}`, one per resource.
-pub struct Repositories {
+{{.Vis}} struct Repositories {
 {{- range .Resources}}
     /// `{{.FullName}}`, stored in `{{.Schema}}.{{.Table}}`.
-    pub {{.Field}}: Arc<dyn Repository<{{.Type}}>>,
+    {{$.Vis}} {{.Field}}: Arc<dyn Repository<{{.Type}}>>,
 {{- end}}
 }
 
@@ -33,7 +33,7 @@ pub struct Repositories {
 /// message from `pool`, which must hold the package's descriptors. Retention
 /// is zero: set it per resource with `<resource>_rules` and `RecordsRepository`
 /// directly when soft-deleted records should expire.
-pub fn repositories(db: &DB, pool: &DescriptorPool) -> database::Result<Repositories> {
+{{.Vis}} fn repositories(db: &DB, pool: &DescriptorPool) -> database::Result<Repositories> {
     Ok(Repositories {
 {{- range .Bind}}
 {{.}}
@@ -43,7 +43,7 @@ pub fn repositories(db: &DB, pool: &DescriptorPool) -> database::Result<Reposito
 {{range .Resources}}
 /// The storage descriptor of `{{.FullName}}`: table `{{.Schema}}.{{.Table}}`,
 /// keyed by its resource name, `{{.PK}}`. `message` is its descriptor.
-pub fn {{.Snake}}_resource(message: MessageDescriptor) -> Resource {
+{{$.Vis}} fn {{.Snake}}_resource(message: MessageDescriptor) -> Resource {
     Resource {
         schema: {{printf "%q" .Schema}}.into(),
         columns: vec![
@@ -63,7 +63,7 @@ pub fn {{.Snake}}_resource(message: MessageDescriptor) -> Resource {
 
 /// How `{{.FullName}}` behaves beyond plain storage, from its field behaviors.
 /// Retention is zero; the caller sets it.
-pub fn {{.Snake}}_rules() -> Rules {
+{{$.Vis}} fn {{.Snake}}_rules() -> Rules {
     Rules {
 {{- range .Rules}}
 {{.}}

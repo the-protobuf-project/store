@@ -145,6 +145,14 @@ type columnPlan struct {
 // ("channels/{channel}/syncStatus") and multi-var segments — which stay
 // hand-written (Tier-2), like the custom logic that usually accompanies them.
 func planResources(pb *pbIndex, db *schema.Database) (map[*schema.Table]*resource, error) {
+	return planResourcesKeyed(pb, db, false)
+}
+
+// planResourcesKeyed is planResources that, with byName, also plans a
+// resource with no surrogate whose resource name is its primary key (store.yaml
+// name_keyed): the Rust repository keys every resource by its name, so it
+// needs no generated id, where the Go adapters mint one.
+func planResourcesKeyed(pb *pbIndex, db *schema.Database, byName bool) (map[*schema.Table]*resource, error) {
 	byTable := map[*schema.Table]*resource{}
 	byLeaf := map[string]*resource{} // leaf collection var -> resource, for parent linking
 	for _, s := range db.Schemas {
@@ -162,7 +170,7 @@ func planResources(pb *pbIndex, db *schema.Database) (map[*schema.Table]*resourc
 			}
 			r := &resource{Table: t, Schema: s, Pattern: pattern, Segments: segs}
 			r.Cols = planColumns(t)
-			if r.Cols.PK == nil {
+			if r.Cols.PK == nil && (!byName || r.Cols.Name == nil) {
 				continue // no generated surrogate key: the adapters need one to mint ids
 			}
 			byTable[t] = r
