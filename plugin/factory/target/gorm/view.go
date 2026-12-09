@@ -79,7 +79,7 @@ func packageView(db *schema.Database, s *schema.Schema, pkg string, typeOf types
 			extra := make([]string, 0, len(idxTags[col.Name])+len(searchTags[col.Name])+1)
 			extra = append(extra, idxTags[col.Name]...)
 			extra = append(extra, searchTags[col.Name]...)
-			if col.Enum != nil {
+			if col.Enum != nil && !col.Enum.Text {
 				if chk := enumCheck(t.Name, col); chk != "" {
 					extra = append(extra, chk)
 				}

@@ -1950,6 +1950,9 @@ and queried, which no other plugin needs to agree with.
 | --- | --- |
 | `column` | Explicit column name (defaults to the proto field name). |
 | `skip` | Field exists in the proto contract but not the database. |
+| `parent` | The resource-pattern variable whose id this column already stores, when it isn't named `<variable>_id`. With `pattern: "customRoles/{custom_role}/grants/{grant}"`, `{column: "role_id", parent: "custom_role"}` on the `role` field makes `role_id` the parent column, and no `custom_role_id` is added. The field keeps its own `resource_reference` and foreign key. |
+
+A declared index (`(entity.v1.table).indexes[].columns`) may name a column or the field stored in it: `{columns: ["isbn_code"]}` indexes the `isbn` column of a field renamed with `column: "isbn"`.
 
 ### `(store.v1.column)` — field level
 
@@ -1961,6 +1964,15 @@ and queried, which no other plugin needs to agree with.
 | `default_value` | SQL default expression, written verbatim. |
 | `unique`, `index` | Single-column constraint / index. |
 | `on_delete` / `on_update` | FK referential action (`CASCADE`, `SET_NULL`, …) for a `resource_reference` field. Unset, a reference takes no action, optional or not: a delete is refused while a row names the record (see [Reference integrity](#reference-integrity)). |
+| `nullable` | NULL / NOT NULL apart from `field_behavior`. Unset, a column is NOT NULL exactly when the field is `REQUIRED` or `IDENTIFIER`. `false` makes it NOT NULL without `REQUIRED`, so a server-set field (`create_time`, a column with a server default, a `state`) can be `OUTPUT_ONLY` or `OPTIONAL` as AIP-203 asks. `true` makes a `REQUIRED` field's column nullable. A primary key is always NOT NULL. |
+
+```proto
+google.protobuf.Timestamp create_time = 5 [
+  (google.api.field_behavior) = OUTPUT_ONLY,
+  (entity.v1.column) = {column: "created_at"},
+  (store.v1.column) = {nullable: false}
+];
+```
 
 ### `(store.v1.table)` — message level
 
@@ -1968,6 +1980,7 @@ and queried, which no other plugin needs to agree with.
 | --- | --- |
 | `outbox` | Emit a companion `<table>_outbox` table — id, `aggregate_id`, `event_type`, `payload`, `created_at`, `published_at` — so a change event can be written in the same transaction as the row it describes. The table only: draining it belongs to a streams generator. Off by default. |
 | `no_overlap` | Forbid two rows that share `key` from covering overlapping time, as a PostgreSQL exclusion constraint: `EXCLUDE USING gist (key WITH =, tstzrange(start, end, '[)') WITH &&)`. `start` and `end` name `google.protobuf.Timestamp` fields, and ranges are half-open, so back-to-back rows don't overlap. The SQL target writes the constraint, and the gorm `Registry.Migrate` adds it after AutoMigrate (with `btree_gist` installed by `EnsureSchemas`). A write that would overlap fails with SQLSTATE 23P01, which the repositories report as `repox.ErrConflict`. Beside it, a `BEFORE INSERT OR UPDATE` trigger takes a transaction-scoped advisory lock on the row's key, so concurrent writers of one key take turns instead of deadlocking (exclusion constraints check against uncommitted rows, so two conflicting inserts can each wait on the other). A misspelt field or a non-Timestamp bound fails generation. |
+| `skip_paging_index` | Leave out the `(<parent>_id, <primary key>)` index a nested resource gets for paging its parent's List. Use it when the real table has no such index and its schema must not change; the parent column keeps an ordinary foreign-key index when it has none. |
 | `time_series` | Make the message a measurement for the [`influxdb` target](#time-series-in-rust-langrust-targetinfluxdb): `time` names the `google.protobuf.Timestamp` (or `int64` epoch-nanosecond) field holding each point's time, `tags` the `string` fields forming its series identity; every other field is a stored value. Only messages declaring it are rendered by `influxdb`; the other targets ignore it. A misspelt field, a non-string tag, or a field a point cannot hold fails generation. |
 
 ### `(store.v1.query)` — field level
@@ -2018,6 +2031,97 @@ string borrower = 3 [
 | Field | Description |
 | --- | --- |
 | `on_delete` | What a delete of the referenced resource does while this field names it: `ON_DELETE_RESTRICT` refuses it (FAILED_PRECONDITION, reason `RESOURCE_REFERENCED`), `ON_DELETE_ALLOW` (the default) lets it go, `ON_DELETE_NOTIFY` lets it go and publishes a CloudEvent. A purge never fails because of a referrer; it keeps the row. |
+| `constraint` | Whether the reference is a database foreign key. Unset (or `CONSTRAINT_FOREIGN_KEY`), a reference to a resource in the same database is one. `CONSTRAINT_NONE` keeps it a typed `resource_reference` in the API and a plain column in the database: no `FOREIGN KEY`, no relation, no index of its own, for a database whose `*_id` columns have none. |
+
+A reference with `constraint: CONSTRAINT_NONE`:
+
+```proto
+string author = 6 [
+  (google.api.resource_reference) = {type: "example.com/User"},
+  (entity.v1.column) = {column: "author_id"},
+  (store.v1.reference) = {constraint: CONSTRAINT_NONE}
+];
+```
+
+Each target stores it as the same plain column it would store for a string field
+with no reference:
+
+- **sql / gorm:** a column with no constraint and no index.
+- **prisma:** a plain `String` scalar with no `@relation`. Prisma 7 has no
+  per-relation way to drop the foreign key: `relationMode = "prisma"` is
+  datasource-wide and would drop every foreign key of the database, so a
+  relation field is not emitted. Join through the scalar in queries.
+- **repository (Go and Rust):** the field is stored as written, with no foreign
+  key in the Rust resource's `fks`. A target that knows references reads the
+  resolved target from the IR's `Table.SoftReferences`.
+
+### `(store.v1.enum)` and `(store.v1.enum_value)` — enum level
+
+How an enum is stored. A text-stored enum keeps the strings an existing database
+already holds, with no enum type and no `CHECK`:
+
+```proto
+enum State {
+  option (store.v1.enum) = {storage: ENUM_STORAGE_TEXT};
+  STATE_UNSPECIFIED = 0;
+  STATE_DRAFT = 1 [(store.v1.enum_value) = {stored: "draft"}];
+  STATE_PUBLISHED = 2 [(store.v1.enum_value) = {stored: "published"}];
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `storage` | `ENUM_STORAGE_NATIVE` (the default): a PostgreSQL enum type holding the value names without the prefix (`'DRAFT'`). `ENUM_STORAGE_TEXT`: a `TEXT` column holding each value's stored string. |
+| `no_default` | A `REQUIRED` column of this enum gets no database default. Without it the column defaults to the first value after `*_UNSPECIFIED`, so an insert that leaves it out silently gets that value. The `required_enum_default=false` plugin option does this for every enum. |
+| `(store.v1.enum_value).stored` | The string a text-stored enum keeps for the value. Unset, the value name without the enum's prefix. Ignored for a native enum. |
+
+What a text-stored enum becomes in each target:
+
+| Target | Rendering |
+| --- | --- |
+| sql | `"state" TEXT NOT NULL DEFAULT 'draft'` — no `CREATE TYPE`, no `CHECK`. A `(store.v1.column).type` override still wins. |
+| prisma | `state String @default("draft")`, documented with the enum and its stored strings. Prisma enums always map to a database enum type on PostgreSQL (`@map` on a value renames the label, not the column type), so a Prisma enum cannot describe a TEXT column without a migration. |
+| gorm | The Go enum type, its constants holding the stored strings, with no `CHECK` tag; the converters map the proto values to and from them. |
+| repository (Rust) | The column's `labels` pair each value number with its stored string, so the repository converts the proto enum to and from it. |
+
+A `default_value` on a text-stored enum column is quoted when it is one of the stored strings and written verbatim otherwise, as on any column.
+
+### `(store.v1.oneof)` — oneof level
+
+| Field | Description |
+| --- | --- |
+| `storage` | `ONEOF_STORAGE_DISCRIMINATED` (the default): each member in its own nullable column, plus a `<oneof>_case` enum column. `ONEOF_STORAGE_COLUMNS`: each member in its own column and nothing else; which member is set is read from which column holds a value. |
+
+AIP-214's expiration, kept in an existing `expires_at` column:
+
+```proto
+oneof expiration {
+  option (store.v1.oneof) = {storage: ONEOF_STORAGE_COLUMNS};
+  google.protobuf.Timestamp expire_time = 5 [
+    (google.api.field_behavior) = OPTIONAL,
+    (entity.v1.column) = {column: "expires_at"},
+    (store.v1.column) = {nullable: false}
+  ];
+  google.protobuf.Duration ttl = 6 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (entity.v1.column) = {skip: true}
+  ];
+}
+```
+
+The Rust repository accepts a skipped message field such as `ttl`: it has no column and is stored nowhere.
+
+### Describing an existing database the AIP way
+
+Together these let a model of a database that already exists be AIP-idiomatic
+without changing it: a parent pattern over the real parent column
+(`(entity.v1.column).parent`, `skip_paging_index`), server-set fields that are
+`OUTPUT_ONLY` and NOT NULL (`nullable: false`), references the database doesn't
+enforce (`constraint: CONSTRAINT_NONE`), closed sets stored as text
+(`ENUM_STORAGE_TEXT`), and an AIP-214 expiration `oneof` over its existing column
+(`ONEOF_STORAGE_COLUMNS`). The golden cases `cms_flat` and `cms_aip` hold the
+same three tables written both ways, and a test requires their DDL to be
+byte-identical.
 
 ### `(telemetry.v1.telemetry)` — message level
 
@@ -2212,6 +2316,8 @@ Passed via `opt:` in `buf.gen.yaml`.
 | `visibility` | **repository, `lang=rust`.** The visibility of the generated items: `pub` (the default) or `crate`, which renders them `pub(crate)` so a privately mounted module passes rustc's `unreachable_pub`. Any other value fails. |
 | `repository_module` | **opensearch only.** Import path of the generated repository output whose projections the indices copy. |
 | `references` | Comma-separated descriptor images for reference discovery, added to `store.yaml`'s [`references`](#top-level-keys). |
+| `required_enum_default` | `false` gives no `REQUIRED` enum column a database default. By default one defaults to its first value after `*_UNSPECIFIED`, so an insert that leaves it out gets that value. `(store.v1.enum).no_default` does the same for one enum; an explicit `default_value` always stays. |
+| `index_names` | **prisma only.** `declared` gives each index and unique constraint declared with a name (`(entity.v1.table).indexes[].index`) that name in the Prisma schema (`map:`), as the sql and gorm targets already do. Unset keeps Prisma's default names (`<table>_<cols>_idx`), which is what a schema generated before v1.12.0 has. Generated names (`idx_<table>_<cols>`) are not mapped. |
 | `M<proto>=<import>` | Go import-path mapping for a proto file, required when protos omit `option go_package`. |
 
 > [!NOTE]
@@ -2232,10 +2338,12 @@ common case needs **no annotations**. Each is overridable.
 | --- | --- | --- |
 | Surrogate keys | Every resource gets a ULID `id` primary key; the AIP `name` becomes `@unique`. | `(entity.v1.table).id`, or `store.yaml`'s `name_keyed` |
 | AIP system fields | `create_time`/`update_time` → auto-managed `NOT NULL` timestamps; `delete_time` → nullable indexed soft-delete marker; `uid` → `UNIQUE`. (AIP-148/164) | rename the field |
-| Parent materialization | Each parent segment of the AIP resource `pattern` (`users/{user}/…`) becomes a FK column (`user_id` → `User`) with `onDelete: Cascade`. | declare the field explicitly |
+| Parent materialization | Each parent segment of the AIP resource `pattern` (`users/{user}/…`) becomes a FK column (`user_id` → `User`) with `onDelete: Cascade`. | declare the field explicitly, or name another column with `(entity.v1.column).parent` |
 | FK indexing | Every foreign-key column gets a single-column `@@index` (Postgres does not auto-index FKs). | already indexed columns are skipped |
-| Enum hygiene | The AIP `*_UNSPECIFIED = 0` sentinel is dropped; a required enum column defaults to its first value. | `(store.v1.column).default_value` |
-| `oneof` integrity | A `oneof` adds a `<oneof>_case` discriminator enum recording which member is set. | — |
+| Enum hygiene | The AIP `*_UNSPECIFIED = 0` sentinel is dropped; a required enum column defaults to its first value. | `(store.v1.column).default_value`, `(store.v1.enum).no_default`, `required_enum_default=false` |
+| `oneof` integrity | A `oneof` adds a `<oneof>_case` discriminator enum recording which member is set. | `(store.v1.oneof) = {storage: ONEOF_STORAGE_COLUMNS}` |
+| Paging index | A nested resource gets a `(<parent>_id, <primary key>)` index for paging its parent's List. | `(store.v1.table).skip_paging_index` |
+| NOT NULL | A column is NOT NULL exactly when its field is `REQUIRED` or `IDENTIFIER`. | `(store.v1.column).nullable` |
 | Soft FK | A `resource_reference` to a model outside the generation set is kept as an indexed scalar column with a `TODO` note, not dropped. | provide the referenced resource |
 | Relationalized nesting | Every message-typed field becomes its own child table with a primary key + foreign key — never an opaque `JSONB` blob — so the structure stays queryable. This covers user-defined nested messages **and** imported value types (`google.type.Money`, `PostalAddress`, a third-party proto), read straight from the descriptor set protoc already supplies — no source or network fetch. Required links cascade on delete, optional links null. (`map` fields and the freeform `google.protobuf` wrappers — `Struct`, `Any`, `Value`, `ListValue`, `Empty` — stay `JSONB`; well-known scalar types like `Timestamp` stay single columns.) | `(store.v1.column).on_delete` |
 

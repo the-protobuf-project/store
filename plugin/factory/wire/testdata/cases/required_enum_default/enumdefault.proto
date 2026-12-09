@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package enumdefault.v1;
+
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/test/gen;enumdefaultv1";
+option java_multiple_files = true;
+option java_outer_classname = "EnumdefaultProto";
+option java_package = "com.enumdefault.v1";
+
+// Domain is generated with required_enum_default=false: its REQUIRED enum
+// columns get no database default, so an insert must name a role.
+message Domain {
+  option (google.api.resource) = {
+    type: "enumdefault.v1/Domain"
+    pattern: "domains/{domain}"
+    singular: "domain"
+    plural: "domains"
+  };
+
+  // Role is what a domain is for.
+  enum Role {
+    // Not set.
+    ROLE_UNSPECIFIED = 0;
+
+    // The primary domain.
+    ROLE_PRIMARY = 1;
+
+    // A redirect.
+    ROLE_REDIRECT = 2;
+  }
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The domain's role: REQUIRED, and with no default.
+  Role role = 2 [(google.api.field_behavior) = REQUIRED];
+}

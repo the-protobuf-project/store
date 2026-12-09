@@ -105,6 +105,9 @@ func schemaView(db *schema.Database, s *schema.Schema, typeOf types.TypeOf, fx f
 func enumDDLViews(s *schema.Schema) []enumDDLView {
 	var enums []enumDDLView
 	for _, e := range s.Enums {
+		if e.Text {
+			continue // stored as TEXT: no enum type
+		}
 		vals := make([]string, len(e.Values))
 		for i, v := range e.Values {
 			vals[i] = quoteLiteral(v.MapName)
@@ -416,7 +419,7 @@ func dedupe(vals []string) []string {
 // Enum columns use the schema-qualified type created by CREATE TYPE.
 func colDef(s *schema.Schema, col *schema.Column, typeOf types.TypeOf) string {
 	sqlType := typeOf(col)
-	if col.Enum != nil {
+	if col.Enum != nil && !col.Enum.Text {
 		sqlType = qualified(s.Name, col.Enum.LocalSQLName)
 	}
 	def := quoteIdent(col.Name) + "  " + sqlType
@@ -435,8 +438,10 @@ func colDef(s *schema.Schema, col *schema.Column, typeOf types.TypeOf) string {
 	case col.Generated == "ulid":
 		// PostgreSQL has no native ulid(); the value is generated client-side
 		// (Prisma @default(ulid()) or application code).
-	case col.Enum != nil && col.Default != "":
+	case col.Enum != nil && col.Default != "" && (!col.Enum.Text || types.IsStoredValue(col.Enum, col.Default)):
 		// An enum default is a label, not an expression: quote it as a literal.
+		// A text-stored enum's explicit default_value that is not one of its
+		// stored strings is an expression, written verbatim below.
 		def += "  DEFAULT " + quoteLiteral(col.Default)
 	case col.Default != "":
 		def += "  DEFAULT " + col.Default

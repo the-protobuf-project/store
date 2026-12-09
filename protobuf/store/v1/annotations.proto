@@ -7,6 +7,8 @@ package store.v1;
 
 import "google/protobuf/descriptor.proto";
 import "store/v1/column.proto";
+import "store/v1/enum.proto";
+import "store/v1/oneof.proto";
 import "store/v1/projection.proto";
 import "store/v1/query.proto";
 import "store/v1/reference.proto";
@@ -36,7 +38,7 @@ option java_package = "com.store.v1";
 // it.
 //
 // Field numbers 50000-99999 are reserved for non-Google options. store.v1 uses
-// 50010-50014, clear of entity.v1's 51000-51002, so a file may carry both.
+// 50010-50017, clear of entity.v1's 51000-51002, so a file may carry both.
 //
 // The pre-split orm.v1 vocabulary was removed in v2. See the migration table in
 // the repository README if you are coming from it.
@@ -63,4 +65,22 @@ extend google.protobuf.FieldOptions {
   // reference says what a google.api.resource_reference field asks of a
   // resource in another database or service: see ReferenceOptions.
   ReferenceOptions reference = 50013;
+}
+
+extend google.protobuf.EnumOptions {
+  // enum overrides how an enum is stored: a native enum type or TEXT, and
+  // whether a REQUIRED column of it has a default. See EnumOptions.
+  EnumOptions enum = 50015;
+}
+
+extend google.protobuf.EnumValueOptions {
+  // enum_value overrides how one enum value is stored: the string a TEXT
+  // column holds for it. See EnumValueOptions.
+  EnumValueOptions enum_value = 50016;
+}
+
+extend google.protobuf.OneofOptions {
+  // oneof overrides how a oneof is stored: with or without a <oneof>_case
+  // column. See OneofOptions.
+  OneofOptions oneof = 50017;
 }

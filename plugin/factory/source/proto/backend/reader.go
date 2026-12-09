@@ -68,13 +68,21 @@ type Reader struct {
 	// rustVisibility is the repository target's visibility opt: "pub" (the
 	// default) or "crate", which renders the generated items pub(crate).
 	rustVisibility string
+	// noEnumDefault is the required_enum_default=false opt: a REQUIRED enum
+	// column gets no database default.
+	noEnumDefault bool
+	// indexNames is the prisma target's index_names opt: "declared" maps each
+	// declared index name, "" keeps Prisma's default names.
+	indexNames string
 }
 
 // Compile-time proof that Reader satisfies all three halves of the seam.
 var (
-	_ schema.FacetReader     = Reader{}
-	_ schema.StructureReader = Reader{}
-	_ schema.Enricher        = Reader{}
+	_ schema.FacetReader          = Reader{}
+	_ schema.StructureReader      = Reader{}
+	_ schema.EnumStructureReader  = Reader{}
+	_ schema.OneofStructureReader = Reader{}
+	_ schema.Enricher             = Reader{}
 )
 
 // New builds a Reader from the resolved plugin options. The zero value
@@ -124,6 +132,20 @@ func (r Reader) WithRustProtoModule(path string) Reader {
 // the lang=rust repository target generates (the visibility plugin opt).
 func (r Reader) WithRustVisibility(v string) Reader {
 	r.rustVisibility = v
+	return r
+}
+
+// WithRequiredEnumDefault returns a copy of r with the required_enum_default
+// opt: false leaves every REQUIRED enum column without a database default.
+func (r Reader) WithRequiredEnumDefault(on bool) Reader {
+	r.noEnumDefault = !on
+	return r
+}
+
+// WithIndexNames returns a copy of r carrying the prisma target's index_names
+// opt.
+func (r Reader) WithIndexNames(v string) Reader {
+	r.indexNames = v
 	return r
 }
 
@@ -180,10 +202,10 @@ func (Reader) ReadDatasource(protoreflect.FileDescriptor) schema.Datasource {
 	return schema.Datasource{}
 }
 
-// ReadTable contributes nothing: name, skip, id, timestamps, and indexes are all
-// neutral structure and live in (entity.v1.table).
-func (Reader) ReadTable(protoreflect.MessageDescriptor) schema.TableStructure {
-	return schema.TableStructure{}
+// ReadTable supplies only skip_paging_index: name, skip, id, timestamps, and
+// indexes are all neutral structure and live in (entity.v1.table).
+func (Reader) ReadTable(d protoreflect.MessageDescriptor) schema.TableStructure {
+	return schema.TableStructure{SkipPagingIndex: tableSkipPagingIndex(d)}
 }
 
 // ReadColumn supplies only the referential actions — the one thing store.v1
@@ -193,12 +215,42 @@ func (Reader) ReadTable(protoreflect.MessageDescriptor) schema.TableStructure {
 // from a facet after the fact and must arrive here.
 //
 // Name and skip are absent on purpose: they are entity.v1's.
+//
+// It also supplies the structure protokit decides while building a column:
+// nullable (NULL / NOT NULL apart from field_behavior) and
+// (store.v1.reference).constraint (a reference with no foreign key).
 func (Reader) ReadColumn(d protoreflect.FieldDescriptor) schema.ColumnStructure {
 	o := storeColumnOpts(d)
-	return schema.ColumnStructure{
-		OnDelete: refAction(o.GetOnDelete()),
-		OnUpdate: refAction(o.GetOnUpdate()),
+	cs := schema.ColumnStructure{
+		OnDelete:     refAction(o.GetOnDelete()),
+		OnUpdate:     refAction(o.GetOnUpdate()),
+		NoConstraint: referenceNoConstraint(d),
 	}
+	if set, nullable := columnNullable(d); set {
+		cs.Nullable = schema.NullNotNull
+		if nullable {
+			cs.Nullable = schema.NullNullable
+		}
+	}
+	return cs
+}
+
+// ReadEnum reads (store.v1.enum).storage: ENUM_STORAGE_TEXT stores the enum's
+// columns as TEXT.
+func (Reader) ReadEnum(d protoreflect.EnumDescriptor) schema.EnumStructure {
+	return schema.EnumStructure{Text: enumText(d)}
+}
+
+// ReadEnumValue reads (store.v1.enum_value).stored: the string a TEXT-stored
+// enum keeps for the value.
+func (Reader) ReadEnumValue(d protoreflect.EnumValueDescriptor) schema.EnumValueStructure {
+	return schema.EnumValueStructure{Stored: enumValueStored(d)}
+}
+
+// ReadOneof reads (store.v1.oneof).storage: ONEOF_STORAGE_COLUMNS adds no
+// discriminator column.
+func (Reader) ReadOneof(d protoreflect.OneofDescriptor) schema.OneofStructure {
+	return schema.OneofStructure{NoDiscriminator: oneofColumns(d)}
 }
 
 // --- schema.Enricher ---
@@ -256,6 +308,7 @@ func (r Reader) Enrich(ir *protokit.IR) error {
 			for _, t := range s.Tables {
 				for _, c := range t.Columns {
 					enrichColumn(t, c, fx.Column(c))
+					r.dropEnumDefault(c, fx.Column(c))
 				}
 			}
 		}
@@ -287,6 +340,9 @@ func (r Reader) Enrich(ir *protokit.IR) error {
 		if r.rustVisibility != "" {
 			db.Opts["rust_visibility"] = r.rustVisibility
 		}
+		if r.indexNames != "" {
+			db.Opts["index_names"] = r.indexNames
+		}
 		if r.cfg != nil && len(r.cfg.ReferenceServices) > 0 {
 			b, err := json.Marshal(r.cfg.ReferenceServices)
 			if err != nil {
@@ -311,6 +367,22 @@ func enrichColumn(t *schema.Table, c *schema.Column, o *storepbv1.ColumnOptions)
 	if o.GetIndex() {
 		c.Index = true
 		indexColumn(t, c)
+	}
+}
+
+// dropEnumDefault removes the default protokit gives a REQUIRED enum column
+// (its first value) when the enum says (store.v1.enum).no_default or the run
+// sets required_enum_default=false. An explicit default_value stays.
+func (r Reader) dropEnumDefault(c *schema.Column, o *storepbv1.ColumnOptions) {
+	if c.Enum == nil || c.Default == "" || o.GetDefaultValue() != "" || len(c.Enum.Values) == 0 {
+		return
+	}
+	if !r.noEnumDefault && (c.Source == nil || !enumNoDefault(c.Source.Enum())) {
+		return
+	}
+	first := c.Enum.Values[0]
+	if c.Default == first.Name || (c.Enum.Text && c.Default == first.MapName) {
+		c.Default = ""
 	}
 }
 

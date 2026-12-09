@@ -14,14 +14,17 @@ option java_package = "com.entity.v1";
 // Single-column indexes are expressed more concisely via a generator's own
 // column options.
 message IndexDef {
-  // columns lists field names (proto snake_case) participating in the index.
+  // columns lists the index's columns in order. Each is a column name, or a
+  // field name (proto snake_case) standing for the column that field is
+  // stored in, which differs when (entity.v1.column).column renames it.
   repeated string columns = 1;
 
   // unique makes this a UNIQUE index.
   bool unique = 2;
 
   // index is an optional explicit index name.
-  // Auto-generated as idx_<table>_<cols> when empty.
+  // Auto-generated as idx_<table>_<cols> when empty. A generator whose schema
+  // language names indexes on its own (Prisma) may need an opt-in to use it.
   string index = 3;
 }
 

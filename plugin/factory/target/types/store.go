@@ -77,6 +77,11 @@ func SQLForColumn(col *schema.Column, o *storepbv1.ColumnOptions) string {
 	if t := overrideType(o); t != "" {
 		return t
 	}
+	// An enum stored as text ((store.v1.enum).storage = ENUM_STORAGE_TEXT)
+	// holds its values' stored strings in a TEXT column.
+	if col.Enum != nil && col.Enum.Text && !col.List {
+		return "TEXT"
+	}
 	return SQL(col.Type, col.List)
 }
 

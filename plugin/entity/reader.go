@@ -26,6 +26,7 @@ import (
 
 	"github.com/the-protobuf-project/protokit"
 	"github.com/the-protobuf-project/protokit/schema"
+	"github.com/the-protobuf-project/store/internal/optwire"
 	"github.com/the-protobuf-project/store/plugin/entity/pb/entitypbv1"
 )
 
@@ -110,7 +111,18 @@ func (reader) ReadColumn(d protoreflect.FieldDescriptor) schema.ColumnStructure 
 	return schema.ColumnStructure{
 		Column: o.GetColumn(),
 		Skip:   o.GetSkip(),
+		Parent: columnParent(d),
 	}
+}
+
+// columnParent is (entity.v1.column).parent, read by field number
+// (internal/optwire) so it works whether or not the pinned Buf SDK declares it.
+func columnParent(d protoreflect.FieldDescriptor) string {
+	if d == nil {
+		return ""
+	}
+	const extColumn, parent = 51002, 3 // (entity.v1.column), ColumnOptions.parent
+	return string(optwire.Get(d.Options(), extColumn, parent).Bytes)
 }
 
 // --- option accessors ---

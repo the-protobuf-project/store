@@ -12,7 +12,7 @@
 //
 // Repositories of library.v1 over the tpp-database records runtime.
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.5
+// engine:      protokit v1.4.6-0.20261209105458-70d46b64ddf7
 // runtime:     tpp-database
 //
 // store — https://github.com/the-protobuf-project/store

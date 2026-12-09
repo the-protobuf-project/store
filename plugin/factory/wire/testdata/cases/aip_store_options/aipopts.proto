@@ -1,0 +1,181 @@
+syntax = "proto3";
+
+package aipopts.v1;
+
+import "entity/v1/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "store/v1/annotations.proto";
+
+option go_package = "example.com/test/gen;aipoptsv1";
+option java_multiple_files = true;
+option java_outer_classname = "AipoptsProto";
+option java_package = "com.aipopts.v1";
+
+// Shelf is a top-level resource that refers to itself.
+message Shelf {
+  option (google.api.resource) = {
+    type: "aipopts.v1/Shelf"
+    pattern: "shelves/{shelf}"
+    singular: "shelf"
+    plural: "shelves"
+  };
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The shelf this one is part of: a self-reference, whose relation is named
+  // so Prisma can tell its two sides apart.
+  string parent_shelf = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference) = {type: "aipopts.v1/Shelf"}
+  ];
+}
+
+// Author is referred to by books without a foreign key.
+message Author {
+  option (google.api.resource) = {
+    type: "aipopts.v1/Author"
+    pattern: "authors/{author}"
+    singular: "author"
+    plural: "authors"
+  };
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
+
+// Book exercises every store.v1 option added in v1.12.0.
+message Book {
+  option (google.api.resource) = {
+    type: "aipopts.v1/Book"
+    pattern: "shelves/{shelf}/books/{book}"
+    singular: "book"
+    plural: "books"
+  };
+  option (entity.v1.table) = {
+    indexes: [
+      // isbn_code is the field; its column is isbn. Either spelling works.
+      {columns: ["isbn_code"], unique: true, index: "uq_books_isbn"},
+      {columns: ["rack_id", "isbn"], index: "books_by_rack"}
+    ]
+  };
+
+  // State is stored as text, holding the strings an existing database
+  // already uses.
+  enum State {
+    option (store.v1.enum) = {storage: ENUM_STORAGE_TEXT};
+
+    // Not set.
+    STATE_UNSPECIFIED = 0;
+
+    // Not yet published.
+    STATE_DRAFT = 1 [(store.v1.enum_value) = {stored: "draft"}];
+
+    // Published.
+    STATE_PUBLISHED = 2 [(store.v1.enum_value) = {stored: "published"}];
+
+    // Stored without an override: its name without the prefix.
+    STATE_ARCHIVED = 3;
+  }
+
+  // Format is a native enum whose REQUIRED columns have no default.
+  enum Format {
+    option (store.v1.enum) = {no_default: true};
+
+    // Not set.
+    FORMAT_UNSPECIFIED = 0;
+
+    // Printed.
+    FORMAT_PRINT = 1;
+
+    // Electronic.
+    FORMAT_EBOOK = 2;
+  }
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The shelf the book is on, stored in rack_id: the pattern's parent column.
+  string rack = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference) = {type: "aipopts.v1/Shelf"},
+    (entity.v1.column) = {column: "rack_id", parent: "shelf"},
+    (store.v1.column) = {on_delete: REFERENTIAL_ACTION_CASCADE}
+  ];
+
+  // The ISBN, stored in column isbn.
+  string isbn_code = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (entity.v1.column) = {column: "isbn"}
+  ];
+
+  // The publication state: OUTPUT_ONLY in the API, NOT NULL in the database.
+  State state = 4 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (store.v1.column) = {nullable: false}
+  ];
+
+  // The format: REQUIRED, with no database default.
+  Format format = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // The author: a typed reference with no foreign key.
+  string author = 6 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference) = {type: "aipopts.v1/Author"},
+    (store.v1.reference) = {constraint: CONSTRAINT_NONE}
+  ];
+
+  // A subtitle: REQUIRED on input, nullable in the database.
+  string subtitle = 7 [
+    (google.api.field_behavior) = REQUIRED,
+    (store.v1.column) = {nullable: true}
+  ];
+
+  // When the book becomes available: each member in its own column, no case
+  // column.
+  oneof availability {
+    option (store.v1.oneof) = {storage: ONEOF_STORAGE_COLUMNS};
+
+    // An absolute time.
+    google.protobuf.Timestamp publish_time = 8 [(google.api.field_behavior) = OPTIONAL];
+
+    // A delay from creation.
+    google.protobuf.Duration embargo = 9 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // The default storage, for contrast: members plus shelf_life_case.
+  oneof shelf_life {
+    // When the book leaves the shelf.
+    google.protobuf.Timestamp expire_time = 10 [(google.api.field_behavior) = OPTIONAL];
+
+    // How long it stays.
+    google.protobuf.Duration ttl = 11 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // Set by the server: OUTPUT_ONLY, and NOT NULL without REQUIRED.
+  google.protobuf.Timestamp create_time = 12 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (store.v1.column) = {nullable: false}
+  ];
+}
+
+// Note is a nested resource whose table has no paging index.
+message Note {
+  option (google.api.resource) = {
+    type: "aipopts.v1/Note"
+    pattern: "shelves/{shelf}/notes/{note}"
+    singular: "note"
+    plural: "notes"
+  };
+  option (store.v1.table) = {skip_paging_index: true};
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The note's text.
+  string text = 2 [(google.api.field_behavior) = REQUIRED];
+}

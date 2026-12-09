@@ -29,4 +29,17 @@ message ColumnOptions {
 
   // skip excludes this field from all output — no column is generated.
   bool skip = 2;
+
+  // parent names the variable of the resource pattern whose id this column
+  // already stores, when the column isn't named <variable>_id. A pattern such
+  // as "customRoles/{custom_role}/grants/{grant}" otherwise gives the table a
+  // custom_role_id column for the parent; with parent: "custom_role" on the
+  // field stored in role_id, role_id is the parent column and nothing is
+  // added. The field keeps its own google.api.resource_reference, if any.
+  //
+  //	string role = 2 [
+  //	  (google.api.resource_reference) = {type: "example.com/CustomRole"},
+  //	  (entity.v1.column) = {column: "role_id", parent: "custom_role"}
+  //	];
+  string parent = 3;
 }

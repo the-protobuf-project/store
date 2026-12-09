@@ -69,7 +69,17 @@ func TestIRAgreement(t *testing.T) {
 // not the two disagreeing about what the protos say. A (store.v1.projection)
 // table is likewise this plugin's storage of a message that is no table in
 // entity.v1's terms.
-var synthesizesTables = map[string]bool{"outbox": true, "datetimezone": true, "projection": true}
+//
+// The store.v1 storage options of v1.12.0 are the same kind of decision:
+// (store.v1.oneof) ONEOF_STORAGE_COLUMNS stores a oneof without its _case
+// column, and (store.v1.reference) CONSTRAINT_NONE keeps a reference from being
+// a foreign key, so a bare entity.v1 build has a column and a foreign key this
+// plugin doesn't. Neither renames anything; the parent column, which is a name,
+// is entity.v1's (entity.v1.column).parent and agrees.
+var synthesizesTables = map[string]bool{
+	"outbox": true, "datetimezone": true, "projection": true,
+	"aip_store_options": true, "cms_aip": true, "rust_aip_store_options": true,
+}
 
 // TestDeterminism requires two builds of the same case to produce byte-identical
 // output. Map iteration and unordered facet collection are the usual sources of

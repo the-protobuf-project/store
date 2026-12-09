@@ -10,6 +10,7 @@ package prisma
 import (
 	"crypto/sha1"
 	"encoding/hex"
+	"strconv"
 	"strings"
 
 	"github.com/the-protobuf-project/protokit/naming"
@@ -33,7 +34,7 @@ func fieldDecl(col *schema.Column, provider types.Provider, dsName string, typeO
 	b.WriteString(scalarFieldName(col))
 	b.WriteByte(' ')
 	var typeName string
-	if col.Enum != nil {
+	if col.Enum != nil && !col.Enum.Text {
 		typeName = col.Enum.Name
 	} else {
 		typeName = types.PrismaTypeFor(provider, typeOf(col))
@@ -63,6 +64,10 @@ func fieldDecl(col *schema.Column, provider types.Provider, dsName string, typeO
 		b.WriteString("())") // ulid() / uuid()
 	case col.AutoUpdate:
 		b.WriteString(" @updatedAt") // Prisma maintains the value; no @default
+	case col.Enum != nil && col.Enum.Text && types.IsStoredValue(col.Enum, col.Default):
+		// A text-stored enum defaults to a stored string; an explicit
+		// default_value that is not one is written verbatim, as any other.
+		b.WriteString(" @default(" + strconv.Quote(col.Default) + ")")
 	case col.Default != "":
 		b.WriteString(" @default(")
 		b.WriteString(col.Default)
@@ -118,6 +123,9 @@ func prismaOnDelete(sqlAction string, optional bool) string {
 // fieldDoc returns the /// documentation for a column: the proto comment when
 // present, otherwise a generated description.
 func fieldDoc(col *schema.Column) string {
+	if col.Enum != nil && col.Enum.Text {
+		return textEnumDoc(col)
+	}
 	if col.Comment != "" {
 		return col.Comment
 	}
@@ -129,6 +137,20 @@ func fieldDoc(col *schema.Column) string {
 	default:
 		return `Required column mapped to "` + col.Name + `".`
 	}
+}
+
+// textEnumDoc documents a text-stored enum column, which Prisma sees as a
+// String: its comment, then the proto enum and the strings it may hold.
+func textEnumDoc(col *schema.Column) string {
+	vals := make([]string, len(col.Enum.Values))
+	for i, v := range col.Enum.Values {
+		vals[i] = strconv.Quote(v.MapName)
+	}
+	doc := col.Comment
+	if doc == "" {
+		doc = `Column mapped to "` + col.Name + `".`
+	}
+	return doc + " Stores " + col.Enum.ProtoName + " as text: " + strings.Join(vals, ", ") + "."
 }
 
 // withFallbackComments fills empty enum/value comments so every line still
