@@ -12,7 +12,7 @@
 //
 // Store of the gps_fixes table.
 // annotations: entity.v1 dev, store.v1 dev
-// engine:      protokit v1.4.3
+// engine:      protokit v1.4.5-0.20261209052414-d81cedebe8e0
 // runtime:     tpp-database
 //
 // store — https://github.com/the-protobuf-project/store
