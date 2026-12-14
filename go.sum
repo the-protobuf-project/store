@@ -50,8 +50,8 @@ github.com/the-protobuf-project/store/plugin/entity v0.1.0 h1:C+670n1MqBnclm9Ddu
 github.com/the-protobuf-project/store/plugin/entity v0.1.0/go.mod h1:VvbcKYYVGzG198KNojbBgssDY0OY+fReYA3g59ZLb0o=
 github.com/the-protobuf-project/telemetry/telemetry-go v1.4.0 h1:Gqz9wggf9xZpDNt6ALrROgHa1XoUvDMHf3k4ymv/7Hc=
 github.com/the-protobuf-project/telemetry/telemetry-go v1.4.0/go.mod h1:dkwE6KuziUKaKPl5MJIbujWxmC/GNTX8yeNPnBYbA7U=
-github.com/vektah/gqlparser/v2 v2.5.64 h1:N32yM6hQ6Kd5RdjCCEJsUrbCebVoA9yLLMOIa88Mkk0=
-github.com/vektah/gqlparser/v2 v2.5.64/go.mod h1:nILRSUbsWDTuf8hSmAgFxuYh0SaMZdkvl6JSEbkJX8g=
+github.com/vektah/gqlparser/v2 v2.5.65 h1:KrHlJSfnjEIz5bBo3Uas/YFkRTZ1brkwvBY92tFOKkc=
+github.com/vektah/gqlparser/v2 v2.5.65/go.mod h1:zvBIwPFFi54dqSxQ+pf+c0YG8XFG9BeYbGXCm1mXT7A=
 go.yaml.in/yaml/v3 v3.0.6 h1:zcDfvjXEqTQmpjniUBLc91xYJMB2c4QOFxEF/LCEckM=
 go.yaml.in/yaml/v3 v3.0.6/go.mod h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=
 golang.org/x/net v0.62.0 h1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=
@@ -68,8 +68,8 @@ google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c h1:
 google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c/go.mod h1:OzYcNQzaMRKcOFRMtyLzG/cfW1SmS2eh+7UmOLLFblk=
 google.golang.org/genproto/googleapis/rpc v0.0.0-20261110000943-09e21b237f2c h1:XXChExL+Tm7Ubp0x0VXUEncPLHrkXIgoVWqnxmKNbAA=
 google.golang.org/genproto/googleapis/rpc v0.0.0-20261110000943-09e21b237f2c/go.mod h1:OaIUM3+LpYcK2GXM4FTmhWoIq371Owdr+Cc7/BsYHHc=
-google.golang.org/grpc v1.85.0 h1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=
-google.golang.org/grpc v1.85.0/go.mod h1:0rQrOD58yjal/0EaVbGBANindixsCZNQPDV3VKtaKuQ=
+google.golang.org/grpc v1.86.0 h1:6fjQ2dP70r1tBE0hu+9JwTqJQFM4DtwWP/nh21yt97k=
+google.golang.org/grpc v1.86.0/go.mod h1:f7bX1I6BdLwkqJASE3AYJxCO7OojoaPuneadNRZujxg=
 google.golang.org/protobuf v1.36.12 h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=
 google.golang.org/protobuf v1.36.12/go.mod h1:HTf+CrKn2C3g5S8VImy6tdcUvCska2kB7j23XfzDpco=
 gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod h1:Co6ibVJAznAaIkqp8huTwlJQCZ016jof/cbN4VW5Yz0=

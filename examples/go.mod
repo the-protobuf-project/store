@@ -9,13 +9,13 @@ replace github.com/the-protobuf-project/store => ../
 require (
 	github.com/lib/pq v1.12.3
 	github.com/oh-tarnished/opensearch-go-sdk v0.1.1
-	github.com/the-protobuf-project/runtime-go/database v0.0.0-20261119142527-c425ceffa120
-	github.com/the-protobuf-project/runtime-go/network v0.0.0-20261118052056-98385b147b4d
+	github.com/the-protobuf-project/runtime-go/database v0.1.0
+	github.com/the-protobuf-project/runtime-go/network v0.1.0
 	github.com/the-protobuf-project/store v0.0.0-00010101000000-000000000000
 	github.com/the-protobuf-project/telemetry/telemetry-go v1.4.0
 	google.golang.org/genproto v0.0.0-20261019180522-ce908d29299b
 	google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 	gorm.io/driver/postgres v1.6.3
 	gorm.io/gorm v1.31.2
