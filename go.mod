@@ -4,7 +4,7 @@ go 1.26.4
 
 require (
 	buf.build/gen/go/the-protobuf-project/store/grpc/go v1.6.2-20261209125837-3a9da22f5e6f.1
-	buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-00000000000000-892be01e8d45.2
+	buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-20261209125837-3a9da22f5e6f.2
 	github.com/the-protobuf-project/protokit v1.4.6
 	google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c
 	google.golang.org/grpc v1.86.0
