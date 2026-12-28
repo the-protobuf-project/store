@@ -108,30 +108,9 @@ what they cover.
 The factory is a `source → model → target × language` pipeline. A **source** turns
 a contract into a neutral model; a **target** renders that model in a language.
 
-```mermaid
-flowchart LR
-    subgraph Sources
-        direction TB
-        P[".proto + AIP annotations<br/>+ entity.v1 / store.v1 options"]
-        Q["GraphQL endpoint<br/>or .graphql SDL"]
-    end
-
-    P --> PS["proto source<br/>(protokit IR)"]
-    Q --> QS["graphql source<br/>(introspect / SDL → IR)"]
-    PS --> M[("one model<br/>+ typed facets")]
-    QS --> M
-
-    M --> T{{"target × language"}}
-    T --> GO["Go<br/>gorm · repository · graphql"]
-    T --> RS["Rust<br/>repository · influxdb"]
-    T --> TS["TypeScript<br/>prisma"]
-    T --> SQL["SQL<br/>DDL + migrate.sql"]
-
-    GO --> DB[("one database")]
-    RS --> DB
-    TS --> DB
-    SQL --> DB
-```
+<p align="center">
+  <img src="docs/assets/pipeline.svg" alt="A .proto or a GraphQL schema becomes one model, which is rendered as Go, Rust, TypeScript or SQL for one database." width="827">
+</p>
 
 Files that declare the **same datasource name merge into one database**, so a
 multi-file proto package becomes one schema tree. The proto model is built by the
@@ -585,23 +564,9 @@ lets services in different languages share the database.
 
 And every target also drops a `README.md` with the relationships drawn out, e.g.:
 
-```mermaid
-erDiagram
-    AUTHOR ||--o{ BOOK : writes
-    AUTHOR {
-        string id PK
-        string name UK
-        string display_name
-        string bio
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    BOOK {
-        string id PK
-        string author_id FK
-        string title
-    }
-```
+<p align="center">
+  <img src="docs/assets/author-book.svg" alt="An author writes any number of books; a book belongs to one author through author_id." width="467">
+</p>
 
 ## Output layout
 
@@ -2250,11 +2215,9 @@ database and schema.
 When more than one source could name the database or schema, the most specific
 wins:
 
-```mermaid
-flowchart LR
-    A["(entity.v1.datasource)<br/>per-file annotation"] -->|wins over| B["store.yaml<br/>matched rule"]
-    B -->|wins over| C["package-path<br/>default"]
-```
+<p align="center">
+  <img src="docs/assets/precedence.svg" alt="A per-file annotation wins over a matched store.yaml rule, which wins over the package-path default." width="722">
+</p>
 
 So you can set sane monorepo-wide defaults in `store.yaml` and still override a
 single file inline when it needs to live somewhere unusual.

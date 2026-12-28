@@ -77,3 +77,18 @@ jobs:
             || (echo "::error::forwarding stubs are stale — run 'just stubs' and commit" && exit 1)
           buf build protobuf --exclude-source-info -o "$RUNNER_TEMP/image.binpb"
           STUBS_IMAGE="$RUNNER_TEMP/image.binpb" go test -count=1 ./plugin/pb/storepbv1/
+
+  diagrams:
+    name: Lint (Diagrams)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Diagrams are what their sources draw
+        run: node docs/assets/kit/render.ts docs/assets --check
