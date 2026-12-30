@@ -6,7 +6,7 @@ require (
 	buf.build/gen/go/the-protobuf-project/store/grpc/go v1.6.2-20261209125837-3a9da22f5e6f.1
 	buf.build/gen/go/the-protobuf-project/store/protocolbuffers/go v1.36.12-20261209125837-3a9da22f5e6f.2
 	github.com/the-protobuf-project/protokit v1.4.6
-	google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c
+	google.golang.org/genproto/googleapis/api v0.0.0-20261202194610-22e8acf14972
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
@@ -23,10 +23,10 @@ require (
 	github.com/jinzhu/now v1.1.5 // indirect
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/rogpeppe/go-internal v1.14.1 // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261110000943-09e21b237f2c // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972 // indirect
 )
 
 // plugin/entity was a nested module until 4a0752d, and the proxy still serves
