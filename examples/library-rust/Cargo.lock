@@ -1612,7 +1612,7 @@ dependencies = [
 [[package]]
 name = "tpp-database"
 version = "0.1.1"
-source = "git+https://github.com/the-protobuf-project/runtime-rs?branch=main#243e465a21131293093270e7c9f63c40953662ff"
+source = "git+https://github.com/the-protobuf-project/runtime-rs?branch=main#f4d647f9d1e895154c0449044f23283322ba4ca1"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
